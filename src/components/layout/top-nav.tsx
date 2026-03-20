@@ -61,7 +61,7 @@ export function TopNav({ user }: TopNavProps) {
     <nav className="hidden tablet:flex items-center justify-between px-space-7 py-space-4 border-b border-border-subtle sticky top-0 bg-surface-primary z-10 max-w-page mx-auto">
       <div className="flex items-center gap-space-8">
         <Link href="/" className="block">
-          <div className="font-display text-h3 text-text-primary leading-none">Lorenzo</div>
+          <div className="font-bold text-h3 text-text-primary leading-none">Lorenzo</div>
           <div className="text-caption tracking-[1px] text-text-tertiary mt-[2px]">325 W Adams Blvd</div>
         </Link>
         <div className="flex gap-space-6">
@@ -69,7 +69,7 @@ export function TopNav({ user }: TopNavProps) {
             <Link
               key={link.href}
               href={link.href}
-              className={`text-caption uppercase tracking-[1.5px] pb-[4px] transition-colors ${
+              className={`text-small font-medium pb-[4px] transition-colors ${
                 link.active
                   ? "text-text-primary border-b-[1.5px] border-text-primary"
                   : "text-text-tertiary hover:text-text-primary"
@@ -85,7 +85,7 @@ export function TopNav({ user }: TopNavProps) {
           <SearchBar />
         </Suspense>
         {user?.role === "resident" && (
-          <Link href="/new" className="bg-accent-cardinal text-text-inverse px-space-5 py-space-2 text-caption uppercase tracking-[1.5px] hover:bg-accent-cardinal-hover transition-colors">
+          <Link href="/new" className="bg-accent-cardinal text-text-inverse px-space-5 py-space-2 text-small font-medium rounded-md hover:bg-accent-cardinal-hover transition-colors">
             + New Listing
           </Link>
         )}
@@ -94,7 +94,7 @@ export function TopNav({ user }: TopNavProps) {
             <Avatar name={user.name} image={user.image} size="md" />
           </Link>
         ) : (
-          <Link href="/auth/signin" className="text-caption uppercase tracking-[1.5px] text-text-secondary hover:text-text-primary transition-colors">
+          <Link href="/auth/signin" className="text-small font-medium text-text-secondary hover:text-text-primary transition-colors">
             Sign In
           </Link>
         )}

@@ -21,11 +21,11 @@ export default async function MarketplacePage({ searchParams }: MarketplaceProps
   return (
     <div>
       <div className="px-space-7 pt-space-8">
-        <h1 className="font-display text-[40px] leading-[1.05]">Marketplace</h1>
+        <h1 className="font-bold text-[40px] leading-[1.1]">Marketplace</h1>
         <p className="text-body text-text-secondary mt-space-2">
           Furniture, electronics, and more from Lorenzo residents
         </p>
-        <p className="text-caption text-text-tertiary tracking-[1px] mt-space-1">
+        <p className="text-small font-medium text-text-secondary mt-space-1">
           {listings.length} active listing{listings.length !== 1 ? "s" : ""}
         </p>
       </div>

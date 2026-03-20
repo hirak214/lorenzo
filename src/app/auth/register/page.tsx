@@ -58,7 +58,7 @@ export default function RegisterPage() {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="max-w-md w-full">
-          <h1 className="font-display text-h1 mb-space-2 text-center">Join Lorenzo</h1>
+          <h1 className="font-bold text-h1 mb-space-2 text-center">Join Lorenzo</h1>
           <p className="text-body text-text-secondary text-center mb-space-8">
             How would you like to use the marketplace?
           </p>
@@ -67,7 +67,7 @@ export default function RegisterPage() {
               onClick={() => setStep("resident-details")}
               className="w-full p-space-6 border border-border-default text-left hover:shadow-md transition-all"
             >
-              <div className="font-display text-h3 mb-space-1">I live at Lorenzo</div>
+              <div className="font-semibold text-h3 mb-space-1">I live at Lorenzo</div>
               <div className="text-small text-text-secondary">
                 Post listings, manage your profile, and connect with neighbors. Requires an invite code.
               </div>
@@ -77,7 +77,7 @@ export default function RegisterPage() {
               disabled={submitting}
               className="w-full p-space-6 border border-border-default text-left hover:shadow-md transition-all"
             >
-              <div className="font-display text-h3 mb-space-1">I&apos;m looking for housing</div>
+              <div className="font-semibold text-h3 mb-space-1">I&apos;m looking for housing</div>
               <div className="text-small text-text-secondary">
                 Browse listings, save favorites, and contact residents via WhatsApp.
               </div>
@@ -91,7 +91,7 @@ export default function RegisterPage() {
   return (
     <div className="min-h-[60vh] flex items-center justify-center">
       <div className="max-w-sm w-full">
-        <h1 className="font-display text-h1 mb-space-2">Resident Details</h1>
+        <h1 className="font-bold text-h1 mb-space-2">Resident Details</h1>
         <p className="text-body text-text-secondary mb-space-6">
           Verify your residency to start posting listings.
         </p>

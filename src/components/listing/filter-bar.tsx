@@ -49,7 +49,7 @@ export function FilterBar({ type }: FilterBarProps) {
           <button
             key={cat.value}
             onClick={() => setCategory(cat.value)}
-            className={`text-caption uppercase tracking-[1px] pb-space-3 -mb-px transition-colors ${
+            className={`text-small font-medium pb-space-3 -mb-px transition-colors ${
               activeCategory === cat.value
                 ? "text-accent-cardinal border-b-2 border-accent-cardinal"
                 : "text-text-tertiary hover:text-text-primary"

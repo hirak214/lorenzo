@@ -7,7 +7,7 @@ export default function SignInPage() {
   return (
     <div className="min-h-[60vh] flex items-center justify-center">
       <div className="text-center max-w-sm">
-        <h1 className="font-display text-h1 mb-space-2">Welcome</h1>
+        <h1 className="font-bold text-h1 mb-space-2">Welcome</h1>
         <p className="text-body text-text-secondary mb-space-8">
           Sign in to save listings, post your own, and connect with Lorenzo residents.
         </p>

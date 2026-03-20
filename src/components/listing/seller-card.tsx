@@ -21,7 +21,7 @@ export function SellerCard({ author, listingCreatedAt, activeListingsCount }: Se
         <Avatar name={author.name} image={author.image} size="lg" />
         <div>
           <div className="text-h4 font-medium">{author.name}</div>
-          <div className="text-caption uppercase tracking-[1px] text-text-tertiary mt-[2px]">
+          <div className="text-small font-medium text-text-secondary mt-[2px]">
             {author.unitNumber && `Unit ${author.unitNumber}`}
             {author.floor && ` · Floor ${author.floor}`}
             {author.residentSince &&
@@ -42,7 +42,7 @@ export function SellerCard({ author, listingCreatedAt, activeListingsCount }: Se
 
       <div className="grid grid-cols-2 gap-space-3 pt-space-4 border-t border-border-subtle">
         <div>
-          <div className="text-caption uppercase tracking-[1px] text-text-tertiary mb-[4px]">
+          <div className="text-small font-medium text-text-secondary mb-[4px]">
             Listed
           </div>
           <div className="text-body font-medium">
@@ -50,7 +50,7 @@ export function SellerCard({ author, listingCreatedAt, activeListingsCount }: Se
           </div>
         </div>
         <div>
-          <div className="text-caption uppercase tracking-[1px] text-text-tertiary mb-[4px]">
+          <div className="text-small font-medium text-text-secondary mb-[4px]">
             Active Listings
           </div>
           <div className="text-body font-medium">{activeListingsCount}</div>

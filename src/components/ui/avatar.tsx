@@ -21,7 +21,7 @@ export function Avatar({ name, image, size = "md", className = "" }: AvatarProps
   }
 
   return (
-    <div className={`${sizeStyles[size]} bg-accent-brass-muted text-accent-brass font-display flex items-center justify-center flex-shrink-0 ${className}`}>
+    <div className={`${sizeStyles[size]} rounded-full bg-accent-brass-muted text-accent-brass font-semibold flex items-center justify-center flex-shrink-0 ${className}`}>
       {initial}
     </div>
   );

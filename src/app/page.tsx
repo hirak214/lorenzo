@@ -22,13 +22,13 @@ export default async function Home({ searchParams }: HomeProps) {
     <div>
       {/* Page header */}
       <div className="px-space-7 pt-space-8">
-        <h1 className="font-display text-[40px] leading-[1.05] text-text-primary">
+        <h1 className="font-bold text-[40px] leading-[1.1] text-text-primary">
           Housing
         </h1>
         <p className="text-body text-text-secondary mt-space-2">
           Find your next home at Lorenzo
         </p>
-        <p className="text-caption text-text-tertiary tracking-[1px] mt-space-1">
+        <p className="text-small font-medium text-text-secondary mt-space-1">
           {listings.length} active listing{listings.length !== 1 ? "s" : ""}
         </p>
       </div>

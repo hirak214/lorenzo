@@ -14,7 +14,7 @@ export default async function SavedPage() {
   return (
     <div>
       <div className="px-space-7 pt-space-8">
-        <h1 className="font-display text-[40px] leading-[1.05]">Saved</h1>
+        <h1 className="font-bold text-[40px] leading-[1.1]">Saved</h1>
         <p className="text-body text-text-secondary mt-space-2">
           Listings you&apos;ve saved for later
         </p>

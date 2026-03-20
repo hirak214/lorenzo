@@ -18,8 +18,8 @@ export default async function ListingPage({ params }: ListingPageProps) {
   const listing = await getListingById(id);
   if (!listing) notFound();
 
-  const isHousing = listing.type === "housing" && listing.housing;
-  const isItem = listing.type === "item" && listing.item;
+  const h = listing.type === "housing" ? listing.housing : null;
+  const it = listing.type === "item" ? listing.item : null;
 
   // Count author's active listings
   let activeListingsCount = 0;
@@ -27,12 +27,26 @@ export default async function ListingPage({ params }: ListingPageProps) {
     activeListingsCount = await countAuthorListings(listing.author._id);
   }
 
+  // Build detail grid rows — only include fields that have values
+  const detailFields: { label: string; value: string }[] = [];
+  if (h) {
+    if (h.spotType) detailFields.push({ label: "Room Type", value: h.spotType });
+    if (h.bedrooms && h.bathrooms) detailFields.push({ label: "Layout", value: formatBedBath(h.bedrooms, h.bathrooms) });
+    if (h.gender && h.gender !== "any") detailFields.push({ label: "Gender", value: `${h.gender.charAt(0).toUpperCase() + h.gender.slice(1)} only` });
+    if (h.gender === "any") detailFields.push({ label: "Gender", value: "Any" });
+    if (h.dietary && h.dietary !== "any") detailFields.push({ label: "Dietary", value: h.dietary });
+    if (h.startDate) detailFields.push({ label: "Move-in", value: formatDate(h.startDate) });
+    if (h.endDate) detailFields.push({ label: "Move-out", value: formatDate(h.endDate) });
+    if (h.floor) detailFields.push({ label: "Floor", value: `${h.floor}` });
+    if (h.parking?.available) detailFields.push({ label: "Parking", value: `${h.parking.type}${h.parking.level ? ` · ${h.parking.level}` : ""}` });
+  }
+
   return (
     <div>
       {/* Breadcrumb */}
       <div className="px-space-7 py-space-4 text-caption text-text-tertiary tracking-[0.5px]">
-        <Link href={isHousing ? "/" : "/marketplace"} className="hover:text-text-primary transition-colors">
-          {isHousing ? "Housing" : "Marketplace"}
+        <Link href={h ? "/" : "/marketplace"} className="hover:text-text-primary transition-colors">
+          {h ? "Housing" : "Marketplace"}
         </Link>
         <span className="mx-space-2">&rarr;</span>
         {listing.title}
@@ -40,7 +54,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
 
       {/* Photo gallery */}
       <div className="px-space-7">
-        <PhotoGallery images={listing.images} title={listing.title} />
+        <PhotoGallery images={listing.images ?? []} title={listing.title} />
       </div>
 
       {/* Content */}
@@ -49,68 +63,58 @@ export default async function ListingPage({ params }: ListingPageProps) {
         <div className="py-space-7 desktop:pr-space-8 desktop:border-r desktop:border-border-subtle">
           {/* Badges */}
           <div className="flex gap-space-2 mb-space-4 flex-wrap">
-            {isHousing && (
+            {h && (
               <>
-                <Badge>{listing.housing!.category.replace("-", " ")}</Badge>
-                {listing.housing!.furnished && <Badge variant="success">Furnished</Badge>}
-                {listing.housing!.utilitiesIncluded && <Badge variant="brass">Utilities Included</Badge>}
+                {h.category && <Badge>{h.category.replace("-", " ")}</Badge>}
+                {h.furnished && <Badge variant="success">Furnished</Badge>}
+                {h.utilitiesIncluded && <Badge variant="brass">Utilities Included</Badge>}
               </>
             )}
-            {isItem && listing.item!.condition && (
-              <Badge>{CONDITION_LABELS[listing.item!.condition]}</Badge>
+            {it?.condition && (
+              <Badge>{CONDITION_LABELS[it.condition] ?? it.condition}</Badge>
             )}
           </div>
 
           {/* Title */}
-          <h1 className="font-display text-h1 mb-space-2">{listing.title}</h1>
+          <h1 className="font-bold text-h1 mb-space-2">{listing.title}</h1>
           <p className="text-body text-text-secondary mb-space-5">
-            {isHousing && (
+            {h && (
               <>
-                {formatBedBath(listing.housing!.bedrooms, listing.housing!.bathrooms)}
-                {" · Floor "}
-                {listing.housing!.floor}
+                {h.bedrooms && h.bathrooms ? formatBedBath(h.bedrooms, h.bathrooms) : ""}
+                {h.floor ? ` · Floor ${h.floor}` : ""}
               </>
             )}
-            {isItem && listing.item!.pickupFloor && `Pickup: Floor ${listing.item!.pickupFloor}`}
+            {it?.pickupFloor ? `Pickup: Floor ${it.pickupFloor}` : ""}
           </p>
 
           {/* Price */}
           <div className="flex items-baseline gap-space-4 mb-space-6 pb-space-6 border-b border-border-subtle">
             <span className="text-[32px] font-medium text-accent-cardinal">
-              {isHousing
-                ? formatPrice(listing.housing!.rent)
-                : listing.item!.price === 0
-                ? "Free"
-                : formatPrice(listing.item!.price)}
-              {isHousing && (
+              {h
+                ? (h.rent != null ? formatPrice(h.rent) : "—")
+                : it
+                ? (it.price === 0 ? "Free" : formatPrice(it.price ?? 0))
+                : "—"}
+              {h && (
                 <span className="text-body text-text-tertiary font-normal">/month</span>
               )}
             </span>
-            {isHousing && listing.housing!.negotiable && (
+            {h?.negotiable && (
               <Badge variant="success">Negotiable</Badge>
             )}
           </div>
 
           {/* Housing detail grid */}
-          {isHousing && (
-            <div className="grid grid-cols-2 gap-0 mb-space-6">
-              {[
-                { label: "Room Type", value: listing.housing!.spotType },
-                { label: "Layout", value: formatBedBath(listing.housing!.bedrooms, listing.housing!.bathrooms) },
-                { label: "Gender", value: listing.housing!.gender === "any" ? "Any" : `${listing.housing!.gender.charAt(0).toUpperCase() + listing.housing!.gender.slice(1)} only` },
-                { label: "Dietary", value: listing.housing!.dietary === "any" ? "Any" : listing.housing!.dietary },
-                ...(listing.housing!.startDate ? [{ label: "Move-in", value: formatDate(listing.housing!.startDate) }] : []),
-                ...(listing.housing!.endDate ? [{ label: "Move-out", value: formatDate(listing.housing!.endDate) }] : []),
-                { label: "Floor", value: `${listing.housing!.floor}` },
-                { label: "Parking", value: listing.housing!.parking?.available ? `${listing.housing!.parking.type}${listing.housing!.parking.level ? ` · ${listing.housing!.parking.level}` : ""}` : "None" },
-              ].map((field, i) => (
+          {detailFields.length > 0 && (
+            <div className="grid grid-cols-2 gap-0 mb-space-6 rounded-lg">
+              {detailFields.map((field, i) => (
                 <div
                   key={field.label}
                   className={`py-space-4 border-b border-border-subtle ${
                     i % 2 === 0 ? "pr-space-5" : "pl-space-5 border-l border-border-subtle"
                   }`}
                 >
-                  <div className="text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">
+                  <div className="text-small font-medium text-text-secondary mb-space-2">
                     {field.label}
                   </div>
                   <div className="text-body font-medium capitalize">{field.value}</div>
@@ -122,7 +126,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
           {/* Description */}
           {listing.description && (
             <>
-              <h2 className="font-display text-h3 mb-space-4 mt-space-6">
+              <h2 className="font-semibold text-h3 mb-space-4 mt-space-6">
                 About this listing
               </h2>
               <p className="text-body text-text-secondary leading-[1.8] max-w-[600px] whitespace-pre-line">
@@ -132,13 +136,13 @@ export default async function ListingPage({ params }: ListingPageProps) {
           )}
 
           {/* Amenities */}
-          {isHousing && listing.housing!.amenities?.length > 0 && (
+          {h && h.amenities?.length > 0 && (
             <>
-              <h2 className="font-display text-h3 mb-space-4 mt-space-6">
+              <h2 className="font-semibold text-h3 mb-space-4 mt-space-6">
                 Building Amenities
               </h2>
               <div className="grid grid-cols-2 gap-space-2">
-                {listing.housing!.amenities.map((a: string) => (
+                {h.amenities.map((a: string) => (
                   <div key={a} className="flex items-center gap-space-2 text-small text-text-secondary py-space-2">
                     <div className="w-1 h-1 bg-accent-brass flex-shrink-0" />
                     {AMENITY_LABELS[a as keyof typeof AMENITY_LABELS] ?? a}
@@ -159,7 +163,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
               activeListingsCount={activeListingsCount}
             />
           ) : listing.originalPosterName ? (
-            <div className="bg-surface-elevated p-space-5">
+            <div className="bg-surface-elevated p-space-5 rounded-lg">
               <div className="flex items-center gap-space-3 mb-space-4">
                 <div className="w-10 h-10 bg-surface-sunken flex items-center justify-center text-body font-medium text-text-secondary">
                   {listing.originalPosterName.charAt(0).toUpperCase()}

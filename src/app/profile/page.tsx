@@ -25,10 +25,10 @@ export default async function ProfilePage() {
       <div className="flex items-start gap-space-5 mb-space-8">
         <Avatar name={(user as any).name} image={(user as any).image} size="lg" />
         <div>
-          <h1 className="font-display text-h2">{(user as any).name}</h1>
+          <h1 className="font-semibold text-h2">{(user as any).name}</h1>
           <p className="text-small text-text-secondary">{(user as any).email}</p>
           {(user as any).unitNumber && (
-            <p className="text-caption uppercase tracking-[1px] text-text-tertiary mt-space-1">
+            <p className="text-small font-medium text-text-secondary mt-space-1">
               Unit {(user as any).unitNumber}
               {(user as any).floor && ` · Floor ${(user as any).floor}`}
             </p>
@@ -42,7 +42,7 @@ export default async function ProfilePage() {
       </div>
 
       {/* My listings */}
-      <h2 className="font-display text-h3 mb-space-4">My Listings</h2>
+      <h2 className="font-semibold text-h3 mb-space-4">My Listings</h2>
       {listings.length > 0 ? (
         <div className="grid grid-cols-1 tablet:grid-cols-2 desktop:grid-cols-3 gap-space-5">
           {listings.map((listing: any) => (

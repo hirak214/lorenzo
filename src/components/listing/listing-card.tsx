@@ -37,7 +37,7 @@ export function ListingCard({ listing }: ListingCardProps) {
 
   return (
     <Link href={`/listing/${listing._id}`} className="block">
-      <article className="border border-border-subtle overflow-hidden transition-all duration-200 hover:shadow-md hover:-translate-y-[2px] bg-surface-primary">
+      <article className="border border-border-subtle rounded-lg overflow-hidden transition-all duration-200 hover:shadow-md hover:-translate-y-[2px] bg-surface-primary">
         {/* Image */}
         <div className="h-[200px] bg-surface-elevated relative overflow-hidden">
           {listing.images[0] ? (
@@ -47,7 +47,7 @@ export function ListingCard({ listing }: ListingCardProps) {
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-caption text-text-tertiary tracking-[1px]">
+            <div className="w-full h-full flex items-center justify-center text-small font-medium text-text-secondary">
               No Photo
             </div>
           )}
@@ -66,7 +66,7 @@ export function ListingCard({ listing }: ListingCardProps) {
         {/* Body */}
         <div className="p-space-4 pb-space-5">
           <div className="flex justify-between items-start mb-space-2">
-            <h3 className="font-display text-[18px] leading-tight">
+            <h3 className="font-semibold text-[18px] leading-tight">
               {listing.title}
             </h3>
             <div className="text-[18px] font-medium text-accent-cardinal whitespace-nowrap ml-space-3">

@@ -49,7 +49,7 @@ export function ClaimList({ matches }: ClaimListProps) {
           )}
           <div className="flex justify-between items-start mb-space-3">
             <div>
-              <h3 className="font-display text-h3">{listing.title}</h3>
+              <h3 className="font-semibold text-h3">{listing.title}</h3>
               <p className="text-small text-text-secondary mt-space-1">
                 {listing.type === "housing" && listing.housing
                   ? `${listing.housing.category} · ${formatPrice(listing.housing.rent)}/mo`

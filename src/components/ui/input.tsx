@@ -9,7 +9,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div>
         {label && (
-          <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">
+          <label className="block text-small font-medium text-text-secondary mb-space-2">
             {label}
           </label>
         )}

@@ -103,7 +103,7 @@ export function ListingForm({ existing }: ListingFormProps) {
               type === t ? "border-accent-cardinal" : "border-border-default"
             }`}
           >
-            <div className="font-display text-h2 mb-space-2">
+            <div className="font-semibold text-h2 mb-space-2">
               {t === "housing" ? "Housing" : "Item"}
             </div>
             <div className="text-small text-text-secondary">
@@ -119,7 +119,7 @@ export function ListingForm({ existing }: ListingFormProps) {
   if (step === "photos") {
     return (
       <div>
-        <h2 className="font-display text-h3 mb-space-5">Photos</h2>
+        <h2 className="font-semibold text-h3 mb-space-5">Photos</h2>
         <PhotoUpload images={images} onChange={setImages} maxPhotos={maxPhotos} />
         <div className="flex gap-space-3 mt-space-6">
           {!isEditing && <Button variant="secondary" onClick={() => setStep("type")}>Back</Button>}
@@ -133,7 +133,7 @@ export function ListingForm({ existing }: ListingFormProps) {
   if (step === "details") {
     return (
       <div>
-        <h2 className="font-display text-h3 mb-space-5">Details</h2>
+        <h2 className="font-semibold text-h3 mb-space-5">Details</h2>
 
         <Input label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={type === "housing" ? "e.g. Private Room" : "e.g. IKEA Desk"} className="mb-space-4" />
 
@@ -141,10 +141,10 @@ export function ListingForm({ existing }: ListingFormProps) {
           <div className="space-y-space-4">
             {/* Category */}
             <div>
-              <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Category</label>
+              <label className="block text-small font-medium text-text-secondary mb-space-2">Category</label>
               <div className="flex gap-space-2">
                 {(["sublease", "lease-transfer", "roommate-search"] as const).map((c) => (
-                  <button key={c} onClick={() => setHousingCategory(c)} className={`px-space-4 py-space-2 text-caption uppercase tracking-[1px] border ${housingCategory === c ? "bg-text-primary text-text-inverse border-text-primary" : "border-border-default text-text-secondary"}`}>
+                  <button key={c} onClick={() => setHousingCategory(c)} className={`px-space-4 py-space-2 text-small font-medium border ${housingCategory === c ? "bg-text-primary text-text-inverse border-text-primary" : "border-border-default text-text-secondary"}`}>
                     {c.replace("-", " ")}
                   </button>
                 ))}
@@ -153,10 +153,10 @@ export function ListingForm({ existing }: ListingFormProps) {
 
             {/* Spot type */}
             <div>
-              <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Room Type</label>
+              <label className="block text-small font-medium text-text-secondary mb-space-2">Room Type</label>
               <div className="flex gap-space-2">
                 {(["private", "shared", "hall"] as const).map((s) => (
-                  <button key={s} onClick={() => setSpotType(s)} className={`px-space-4 py-space-2 text-caption uppercase tracking-[1px] border ${spotType === s ? "bg-text-primary text-text-inverse border-text-primary" : "border-border-default text-text-secondary"}`}>
+                  <button key={s} onClick={() => setSpotType(s)} className={`px-space-4 py-space-2 text-small font-medium border ${spotType === s ? "bg-text-primary text-text-inverse border-text-primary" : "border-border-default text-text-secondary"}`}>
                     {s}
                   </button>
                 ))}
@@ -188,7 +188,7 @@ export function ListingForm({ existing }: ListingFormProps) {
 
             <div className="grid grid-cols-2 gap-space-4">
               <div>
-                <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Gender Preference</label>
+                <label className="block text-small font-medium text-text-secondary mb-space-2">Gender Preference</label>
                 <select value={gender} onChange={(e) => setGender(e.target.value as GenderPreference)} className="w-full border border-border-default bg-surface-primary p-space-3 text-body">
                   <option value="any">Any</option>
                   <option value="female">Female only</option>
@@ -196,7 +196,7 @@ export function ListingForm({ existing }: ListingFormProps) {
                 </select>
               </div>
               <div>
-                <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Dietary</label>
+                <label className="block text-small font-medium text-text-secondary mb-space-2">Dietary</label>
                 <select value={dietary} onChange={(e) => setDietary(e.target.value as DietaryPreference)} className="w-full border border-border-default bg-surface-primary p-space-3 text-body">
                   <option value="any">Any</option>
                   <option value="vegetarian">Vegetarian</option>
@@ -218,7 +218,7 @@ export function ListingForm({ existing }: ListingFormProps) {
             {parkingAvailable && (
               <div className="grid grid-cols-2 gap-space-4 pl-space-5">
                 <div>
-                  <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Parking Type</label>
+                  <label className="block text-small font-medium text-text-secondary mb-space-2">Parking Type</label>
                   <select value={parkingType} onChange={(e) => setParkingType(e.target.value)} className="w-full border border-border-default bg-surface-primary p-space-3 text-body">
                     <option value="fixed">Fixed</option>
                     <option value="tandem">Tandem</option>
@@ -230,7 +230,7 @@ export function ListingForm({ existing }: ListingFormProps) {
 
             {/* Amenities */}
             <div>
-              <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Amenities</label>
+              <label className="block text-small font-medium text-text-secondary mb-space-2">Amenities</label>
               <div className="flex flex-wrap gap-space-2">
                 {(Object.keys(AMENITY_LABELS) as Amenity[]).map((a) => (
                   <button key={a} onClick={() => toggleAmenity(a)} className={`text-caption px-space-3 py-[4px] border ${amenities.includes(a) ? "bg-accent-cardinal text-text-inverse border-accent-cardinal" : "border-border-default text-text-secondary"}`}>
@@ -244,7 +244,7 @@ export function ListingForm({ existing }: ListingFormProps) {
           /* Item fields */
           <div className="space-y-space-4">
             <div>
-              <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Category</label>
+              <label className="block text-small font-medium text-text-secondary mb-space-2">Category</label>
               <select value={itemCategory} onChange={(e) => setItemCategory(e.target.value as ItemCategory)} className="w-full border border-border-default bg-surface-primary p-space-3 text-body">
                 {(Object.entries(ITEM_CATEGORY_LABELS)).map(([val, label]) => (
                   <option key={val} value={val}>{label}</option>
@@ -261,10 +261,10 @@ export function ListingForm({ existing }: ListingFormProps) {
             </div>
 
             <div>
-              <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Condition</label>
+              <label className="block text-small font-medium text-text-secondary mb-space-2">Condition</label>
               <div className="flex gap-space-2">
                 {(["new", "like-new", "good", "fair"] as const).map((c) => (
-                  <button key={c} onClick={() => setCondition(c)} className={`px-space-4 py-space-2 text-caption uppercase tracking-[1px] border ${condition === c ? "bg-text-primary text-text-inverse border-text-primary" : "border-border-default text-text-secondary"}`}>
+                  <button key={c} onClick={() => setCondition(c)} className={`px-space-4 py-space-2 text-small font-medium border ${condition === c ? "bg-text-primary text-text-inverse border-text-primary" : "border-border-default text-text-secondary"}`}>
                     {c}
                   </button>
                 ))}
@@ -277,7 +277,7 @@ export function ListingForm({ existing }: ListingFormProps) {
 
         {/* Description (shared) */}
         <div className="mt-space-4">
-          <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Description</label>
+          <label className="block text-small font-medium text-text-secondary mb-space-2">Description</label>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder="Tell potential roommates or buyers about this listing..." className="w-full border border-border-default bg-surface-primary p-space-4 text-body text-text-primary resize-none outline-none focus:border-accent-cardinal" />
         </div>
 
@@ -292,7 +292,7 @@ export function ListingForm({ existing }: ListingFormProps) {
   // --- Step: Preview ---
   return (
     <div>
-      <h2 className="font-display text-h3 mb-space-5">Preview</h2>
+      <h2 className="font-semibold text-h3 mb-space-5">Preview</h2>
 
       {/* Photo preview */}
       {images.length > 0 && (
@@ -303,7 +303,7 @@ export function ListingForm({ existing }: ListingFormProps) {
         </div>
       )}
 
-      <h3 className="font-display text-h2 mb-space-2">{title || "Untitled"}</h3>
+      <h3 className="font-semibold text-h2 mb-space-2">{title || "Untitled"}</h3>
 
       {type === "housing" && (
         <div className="space-y-space-2 mb-space-4">

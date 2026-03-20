@@ -15,7 +15,7 @@ export default async function ClaimPage() {
 
   return (
     <div className="px-space-7 py-space-8 max-w-[700px] mx-auto">
-      <h1 className="font-display text-h1 mb-space-2">Claim Your Listings</h1>
+      <h1 className="font-bold text-h1 mb-space-2">Claim Your Listings</h1>
       <p className="text-body text-text-secondary mb-space-8">
         We found listings from the WhatsApp group that might be yours. Claim them to manage them from your profile.
       </p>

@@ -26,7 +26,7 @@ export default async function NewListingPage({ searchParams }: NewPageProps) {
 
   return (
     <div className="px-space-7 py-space-8 max-w-[700px] mx-auto">
-      <h1 className="font-display text-h1 mb-space-6">
+      <h1 className="font-bold text-h1 mb-space-6">
         {existingListing ? "Edit Listing" : "New Listing"}
       </h1>
       <ListingForm existing={existingListing} />

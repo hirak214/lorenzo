@@ -18,7 +18,7 @@ export function BottomNav() {
       {items.map((item) => (
         <Link key={item.href} href={item.href} className="flex flex-col items-center" aria-label={item.label}>
           <span className="text-[18px] mb-[2px]">{item.icon}</span>
-          <span className={`text-[9px] uppercase tracking-[1px] ${item.active ? "text-text-primary font-medium" : "text-text-tertiary"}`}>
+          <span className={`text-[10px] font-medium ${item.active ? "text-text-primary" : "text-text-tertiary"}`}>
             {item.label}
           </span>
         </Link>

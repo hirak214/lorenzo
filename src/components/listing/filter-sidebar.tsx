@@ -202,7 +202,7 @@ export function FilterSidebar({ type, prices = [] }: FilterSidebarProps) {
   // ------------------------------------------------------------------
 
   const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-    <h3 className="text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-3">
+    <h3 className="text-small font-medium text-text-secondary mb-space-3">
       {children}
     </h3>
   );
@@ -244,7 +244,7 @@ export function FilterSidebar({ type, prices = [] }: FilterSidebarProps) {
             <button
               key={cat.value}
               onClick={() => setCategory(cat.value)}
-              className={`text-caption uppercase tracking-[1px] px-space-3 py-space-2 border transition-colors ${
+              className={`text-small font-medium rounded-md px-space-3 py-space-2 border transition-colors ${
                 activeCategory === cat.value
                   ? "bg-accent-cardinal text-text-inverse border-accent-cardinal"
                   : "text-text-secondary border-border-default hover:border-border-strong"
@@ -453,7 +453,7 @@ export function FilterSidebar({ type, prices = [] }: FilterSidebarProps) {
       <div className="tablet:hidden px-space-7 py-space-4 border-b border-border-subtle">
         <button
           onClick={() => setMobileOpen(true)}
-          className="flex items-center gap-space-2 text-caption uppercase tracking-[1.5px] text-text-primary border border-border-default px-space-4 py-space-2 cursor-pointer"
+          className="flex items-center gap-space-2 text-small font-medium text-text-primary border border-border-default rounded-md px-space-4 py-space-2 cursor-pointer"
         >
           <svg
             width="14"
@@ -491,7 +491,7 @@ export function FilterSidebar({ type, prices = [] }: FilterSidebarProps) {
           <div className="absolute inset-y-0 left-0 w-[300px] max-w-[85vw] bg-surface-primary shadow-lg flex flex-col animate-slide-in">
             {/* Panel header */}
             <div className="flex items-center justify-between px-space-5 py-space-4 border-b border-border-subtle">
-              <span className="text-caption uppercase tracking-[1.5px] text-text-tertiary">
+              <span className="text-small font-medium text-text-secondary">
                 Filters
               </span>
               <button
@@ -524,7 +524,7 @@ export function FilterSidebar({ type, prices = [] }: FilterSidebarProps) {
             <div className="px-space-5 py-space-4 border-t border-border-subtle">
               <button
                 onClick={() => setMobileOpen(false)}
-                className="w-full bg-accent-cardinal text-text-inverse font-body text-caption uppercase tracking-[1.5px] px-space-5 py-space-3 transition-colors hover:bg-accent-cardinal-hover cursor-pointer"
+                className="w-full bg-accent-cardinal text-text-inverse font-body text-small font-medium rounded-md px-space-5 py-space-3 transition-colors hover:bg-accent-cardinal-hover cursor-pointer"
               >
                 Apply Filters
               </button>
