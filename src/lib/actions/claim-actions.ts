@@ -6,6 +6,10 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/auth-options";
 import { revalidatePath } from "next/cache";
 
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export async function getUnclaimedMatches() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return [];
@@ -13,12 +17,14 @@ export async function getUnclaimedMatches() {
   await connectDB();
   const user = session.user as any;
 
+  const firstName = escapeRegex(user.name?.split(" ")[0] ?? "");
+
   const matches = await Listing.find({
     isClaimed: false,
     status: "active",
     $or: [
       { originalPosterPhone: user.phone },
-      { originalPosterName: { $regex: new RegExp(user.name?.split(" ")[0] ?? "", "i") } },
+      { originalPosterName: { $regex: new RegExp(firstName, "i") } },
     ],
   }).lean();
 
@@ -39,9 +45,4 @@ export async function claimListing(listingId: string) {
 
   revalidatePath("/claim");
   revalidatePath("/profile");
-}
-
-export async function dismissClaim(listingId: string) {
-  // For now, just mark as claimed with no author change
-  // In practice, this would add to a "dismissed" list per user
 }
