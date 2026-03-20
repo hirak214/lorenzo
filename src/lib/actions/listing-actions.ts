@@ -133,3 +133,21 @@ export async function updateListingStatus(id: string, status: "sold" | "removed"
   await connectDB();
   await Listing.findByIdAndUpdate(id, { status });
 }
+
+/**
+ * Fetch all active listing prices (unfiltered) for a given type.
+ * Used by the price range histogram in the filter sidebar.
+ */
+export async function getAllPrices(type: "housing" | "item"): Promise<number[]> {
+  await connectDB();
+
+  const priceField = type === "housing" ? "housing.rent" : "item.price";
+  const docs = await Listing.find(
+    { status: "active", type },
+    { [priceField]: 1, _id: 0 }
+  ).lean();
+
+  return docs.map((d: any) =>
+    type === "housing" ? d.housing?.rent : d.item?.price
+  ).filter((p: any): p is number => typeof p === "number" && p > 0);
+}

@@ -99,8 +99,8 @@ export default async function ListingPage({ params }: ListingPageProps) {
                 { label: "Layout", value: formatBedBath(listing.housing!.bedrooms, listing.housing!.bathrooms) },
                 { label: "Gender", value: listing.housing!.gender === "any" ? "Any" : `${listing.housing!.gender.charAt(0).toUpperCase() + listing.housing!.gender.slice(1)} only` },
                 { label: "Dietary", value: listing.housing!.dietary === "any" ? "Any" : listing.housing!.dietary },
-                { label: "Move-in", value: formatDate(new Date(listing.housing!.startDate)) },
-                { label: "Move-out", value: formatDate(new Date(listing.housing!.endDate)) },
+                ...(listing.housing!.startDate ? [{ label: "Move-in", value: formatDate(listing.housing!.startDate) }] : []),
+                ...(listing.housing!.endDate ? [{ label: "Move-out", value: formatDate(listing.housing!.endDate) }] : []),
                 { label: "Floor", value: `${listing.housing!.floor}` },
                 { label: "Parking", value: listing.housing!.parking?.available ? `${listing.housing!.parking.type}${listing.housing!.parking.level ? ` · ${listing.housing!.parking.level}` : ""}` : "None" },
               ].map((field, i) => (
@@ -152,13 +152,28 @@ export default async function ListingPage({ params }: ListingPageProps) {
         {/* Right: Sidebar */}
         <div className="py-space-7 desktop:pl-space-7">
           {/* Seller card */}
-          {listing.author && (
+          {listing.author ? (
             <SellerCard
               author={listing.author}
               listingCreatedAt={listing.createdAt}
               activeListingsCount={activeListingsCount}
             />
-          )}
+          ) : listing.originalPosterName ? (
+            <div className="bg-surface-elevated p-space-5">
+              <div className="flex items-center gap-space-3 mb-space-4">
+                <div className="w-10 h-10 bg-surface-sunken flex items-center justify-center text-body font-medium text-text-secondary">
+                  {listing.originalPosterName.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <div className="text-h4 font-medium">{listing.originalPosterName}</div>
+                  <Badge variant="brass" className="mt-space-1">Unclaimed</Badge>
+                </div>
+              </div>
+              <p className="text-small text-text-secondary leading-[1.6]">
+                This listing was imported from the WhatsApp group and hasn&apos;t been claimed yet.
+              </p>
+            </div>
+          ) : null}
 
           {/* CTA */}
           <div className="mt-space-5">
@@ -193,7 +208,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
 
           {/* Listing meta */}
           <div className="mt-space-5 pt-space-4 border-t border-border-subtle text-caption text-text-tertiary flex flex-col gap-space-2">
-            <div>Posted {formatDate(new Date(listing.createdAt))}</div>
+            <div>Posted {formatDate(listing.createdAt)}</div>
             <div>Listing ID: {listing._id}</div>
             <button className="text-accent-cardinal text-left mt-space-1">
               Report this listing

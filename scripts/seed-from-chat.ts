@@ -37,6 +37,7 @@ interface ParsedListing {
   status: "active";
   originalPosterName: string;
   originalPosterPhone?: string;
+  createdAt?: Date;
   housing?: {
     category: "sublease" | "lease-transfer" | "roommate-search";
     spotType: "private" | "shared" | "hall";
@@ -313,6 +314,130 @@ function makeItemTitle(text: string): string {
 }
 
 // ---------------------------------------------------------------------------
+// Date range extraction for housing listings
+// ---------------------------------------------------------------------------
+
+const MONTH_MAP: Record<string, number> = {
+  jan: 0, january: 0,
+  feb: 1, february: 1,
+  mar: 2, march: 2,
+  apr: 3, april: 3,
+  may: 4,
+  jun: 5, june: 5,
+  jul: 6, july: 6,
+  aug: 7, august: 7,
+  sep: 8, september: 8,
+  oct: 9, october: 9,
+  nov: 10, november: 10,
+  dec: 11, december: 11,
+};
+
+const MONTH_NAMES = Object.keys(MONTH_MAP).join("|");
+
+/**
+ * Try to parse a month name into its 0-based index.
+ */
+function parseMonth(s: string): number | undefined {
+  const m = MONTH_MAP[s.toLowerCase()];
+  return m !== undefined ? m : undefined;
+}
+
+/**
+ * Infer a full year for a month, relative to a reference date.
+ * If the month is more than 3 months in the past relative to refDate,
+ * assume next year.
+ */
+function inferYear(month: number, refDate: Date): number {
+  const refYear = refDate.getFullYear();
+  const refMonth = refDate.getMonth();
+  // If the month is far in the past relative to the message date, assume next year
+  if (month < refMonth - 3) return refYear + 1;
+  return refYear;
+}
+
+/**
+ * Extract start and end dates from text like:
+ *   "Jan 2026 - Dec 2026", "January to December 2026"
+ *   "Dec 11 - Jan 11", "Dec to July"
+ *   "Jan 15 - May 30, 2026"
+ *   "Available from January", "starting Dec 11"
+ *   MM/DD - MM/DD patterns
+ */
+function extractDateRange(text: string, refDate: Date): { start?: Date; end?: Date } {
+  const result: { start?: Date; end?: Date } = {};
+
+  // Pattern 1: "MonthName DD? YYYY? (-|to|–|through) MonthName DD? YYYY?"
+  const rangeRe = new RegExp(
+    `(${MONTH_NAMES})\\s*(\\d{1,2})?[,\\s]*(\\d{4})?` +
+    `\\s*(?:-|–|to|through|till|until)\\s*` +
+    `(${MONTH_NAMES})\\s*(\\d{1,2})?[,\\s]*(\\d{4})?`,
+    "i"
+  );
+  const rangeMatch = text.match(rangeRe);
+  if (rangeMatch) {
+    const [, startMonthStr, startDayStr, startYearStr, endMonthStr, endDayStr, endYearStr] = rangeMatch;
+    const startMonth = parseMonth(startMonthStr)!;
+    const endMonth = parseMonth(endMonthStr)!;
+    const startDay = startDayStr ? parseInt(startDayStr) : 1;
+    const endDay = endDayStr ? parseInt(endDayStr) : 1;
+    const startYear = startYearStr ? parseInt(startYearStr) : inferYear(startMonth, refDate);
+    const endYear = endYearStr ? parseInt(endYearStr) : (
+      startYearStr ? parseInt(startYearStr) : inferYear(endMonth, refDate)
+    );
+    // If end is before start and years are the same, bump end year
+    const s = new Date(startYear, startMonth, startDay);
+    let e = new Date(endYear, endMonth, endDay);
+    if (e < s) e = new Date(endYear + 1, endMonth, endDay);
+    result.start = s;
+    result.end = e;
+    return result;
+  }
+
+  // Pattern 2: "MM/DD - MM/DD" or "MM/DD/YYYY - MM/DD/YYYY"
+  const mmddRange = text.match(
+    /(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s*(?:-|–|to|through)\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/
+  );
+  if (mmddRange) {
+    const [, sm, sd, sy, em, ed, ey] = mmddRange;
+    const startMonth = parseInt(sm) - 1;
+    const startDay = parseInt(sd);
+    const endMonth = parseInt(em) - 1;
+    const endDay = parseInt(ed);
+    const startYear = sy ? (parseInt(sy) < 100 ? 2000 + parseInt(sy) : parseInt(sy)) : inferYear(startMonth, refDate);
+    const endYear = ey ? (parseInt(ey) < 100 ? 2000 + parseInt(ey) : parseInt(ey)) : inferYear(endMonth, refDate);
+    const s = new Date(startYear, startMonth, startDay);
+    let e = new Date(endYear, endMonth, endDay);
+    if (e < s) e = new Date(endYear + 1, endMonth, endDay);
+    result.start = s;
+    result.end = e;
+    return result;
+  }
+
+  // Pattern 3: Single month with "from", "starting", "available", "move-in"
+  const singleStart = text.match(
+    new RegExp(`(?:from|starting|available|move[- ]?in)\\s+(${MONTH_NAMES})\\s*(\\d{1,2})?[,\\s]*(\\d{4})?`, "i")
+  );
+  if (singleStart) {
+    const [, monthStr, dayStr, yearStr] = singleStart;
+    const month = parseMonth(monthStr)!;
+    const day = dayStr ? parseInt(dayStr) : 1;
+    const year = yearStr ? parseInt(yearStr) : inferYear(month, refDate);
+    result.start = new Date(year, month, day);
+    return result;
+  }
+
+  return result;
+}
+
+function extractStartDate(text: string, refDate: Date): Date | undefined {
+  return extractDateRange(text, refDate).start;
+}
+
+function extractEndDate(text: string, refDate: Date): Date | undefined {
+  return extractDateRange(text, refDate).end;
+}
+
+// ---------------------------------------------------------------------------
 // Two-week window calculation
 // ---------------------------------------------------------------------------
 
@@ -364,6 +489,7 @@ function extractListings(messages: ChatMessage[]): ParsedListing[] {
         status: "active",
         originalPosterName: msg.sender,
         originalPosterPhone: phone,
+        createdAt: msg.date,
         housing: {
           category: extractHousingCategory(body),
           spotType: extractSpotType(body),
@@ -376,6 +502,8 @@ function extractListings(messages: ChatMessage[]): ParsedListing[] {
           dietary: extractDietary(body),
           furnished: extractFurnished(body),
           floor: extractFloor(body),
+          startDate: extractStartDate(body, msg.date) ?? msg.date,
+          endDate: extractEndDate(body, msg.date),
           amenities: [],
         },
       });
@@ -390,6 +518,7 @@ function extractListings(messages: ChatMessage[]): ParsedListing[] {
         status: "active",
         originalPosterName: msg.sender,
         originalPosterPhone: phone,
+        createdAt: msg.date,
         item: {
           category: extractItemCategory(body),
           price,
@@ -419,7 +548,12 @@ async function seedListings(listings: ParsedListing[]): Promise<number> {
     });
     if (exists) continue;
 
-    await Listing.create(listing);
+    // Use the WhatsApp message date as createdAt instead of the insertion time
+    const doc = new Listing(listing);
+    if (listing.createdAt) {
+      doc.set("createdAt", listing.createdAt);
+    }
+    await doc.save();
     inserted++;
   }
 

@@ -38,6 +38,15 @@ export function ClaimList({ matches }: ClaimListProps) {
     <div className="space-y-space-4">
       {visible.map((listing) => (
         <div key={listing._id} className="border border-border-default p-space-5">
+          {listing.originalPosterName && (
+            <div className="flex items-center gap-space-2 mb-space-3 pb-space-3 border-b border-border-subtle">
+              <div className="w-8 h-8 bg-surface-sunken flex items-center justify-center text-small font-medium text-text-secondary">
+                {listing.originalPosterName.charAt(0).toUpperCase()}
+              </div>
+              <span className="text-body font-medium">{listing.originalPosterName}</span>
+              <Badge variant="brass" className="ml-auto">Original Poster</Badge>
+            </div>
+          )}
           <div className="flex justify-between items-start mb-space-3">
             <div>
               <h3 className="font-display text-h3">{listing.title}</h3>
@@ -49,9 +58,6 @@ export function ClaimList({ matches }: ClaimListProps) {
                   : ""}
               </p>
             </div>
-            {listing.originalPosterName && (
-              <Badge variant="outline">{listing.originalPosterName}</Badge>
-            )}
           </div>
           {listing.description && (
             <p className="text-small text-text-tertiary mb-space-4 line-clamp-2">

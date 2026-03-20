@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { PriceRangeSlider } from "./price-range-slider";
 
 // ---------------------------------------------------------------------------
 // Types & Constants
@@ -9,6 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 interface FilterSidebarProps {
   type: "housing" | "item";
+  prices?: number[];
 }
 
 const sortOptions = [
@@ -97,7 +99,7 @@ function countActiveFilters(params: URLSearchParams, type: "housing" | "item"): 
 // FilterSidebar (exported)
 // ---------------------------------------------------------------------------
 
-export function FilterSidebar({ type }: FilterSidebarProps) {
+export function FilterSidebar({ type, prices = [] }: FilterSidebarProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -259,25 +261,35 @@ export function FilterSidebar({ type }: FilterSidebarProps) {
       {/* Price Range */}
       <div>
         <SectionLabel>Price Range</SectionLabel>
-        <div className="flex gap-space-2 items-center">
-          <input
-            type="number"
-            min={0}
-            placeholder="Min"
-            value={priceMin}
-            onChange={(e) => setPriceMin(e.target.value)}
-            className="w-full font-body text-body bg-surface-primary border border-border-default rounded-md px-space-3 py-space-2 text-text-primary placeholder:text-text-tertiary outline-none transition-colors focus:border-accent-cardinal"
+        {prices.length > 1 ? (
+          <PriceRangeSlider
+            prices={prices}
+            min={priceMin ? Number(priceMin) : 0}
+            max={priceMax ? Number(priceMax) : 0}
+            onMinChange={setPriceMin}
+            onMaxChange={setPriceMax}
           />
-          <span className="text-text-tertiary text-small">&ndash;</span>
-          <input
-            type="number"
-            min={0}
-            placeholder="Max"
-            value={priceMax}
-            onChange={(e) => setPriceMax(e.target.value)}
-            className="w-full font-body text-body bg-surface-primary border border-border-default rounded-md px-space-3 py-space-2 text-text-primary placeholder:text-text-tertiary outline-none transition-colors focus:border-accent-cardinal"
-          />
-        </div>
+        ) : (
+          <div className="flex gap-space-2 items-center">
+            <input
+              type="number"
+              min={0}
+              placeholder="Min"
+              value={priceMin}
+              onChange={(e) => setPriceMin(e.target.value)}
+              className="w-full font-body text-body bg-surface-primary border border-border-default rounded-md px-space-3 py-space-2 text-text-primary placeholder:text-text-tertiary outline-none transition-colors focus:border-accent-cardinal"
+            />
+            <span className="text-text-tertiary text-small">&ndash;</span>
+            <input
+              type="number"
+              min={0}
+              placeholder="Max"
+              value={priceMax}
+              onChange={(e) => setPriceMax(e.target.value)}
+              className="w-full font-body text-body bg-surface-primary border border-border-default rounded-md px-space-3 py-space-2 text-text-primary placeholder:text-text-tertiary outline-none transition-colors focus:border-accent-cardinal"
+            />
+          </div>
+        )}
       </div>
 
       <Divider />

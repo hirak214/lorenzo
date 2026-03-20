@@ -108,7 +108,7 @@ export function ListingCard({ listing }: ListingCardProps) {
           )}
 
           {/* Seller strip */}
-          {listing.author && (
+          {listing.author ? (
             <div className="flex items-center gap-space-2 pt-space-3 border-t border-border-subtle">
               <Avatar name={listing.author.name} image={listing.author.image} size="sm" />
               <span className="text-caption text-text-secondary">
@@ -121,7 +121,14 @@ export function ListingCard({ listing }: ListingCardProps) {
                 </span>
               )}
             </div>
-          )}
+          ) : listing.originalPosterName ? (
+            <div className="flex items-center gap-space-2 pt-space-3 border-t border-border-subtle">
+              <span className="text-caption text-text-secondary">
+                Posted by {listing.originalPosterName}
+              </span>
+              <Badge variant="brass" className="ml-auto text-[8px]">Unclaimed</Badge>
+            </div>
+          ) : null}
         </div>
       </article>
     </Link>

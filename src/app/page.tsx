@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getActiveListings } from "@/lib/actions/listing-actions";
+import { getActiveListings, getAllPrices } from "@/lib/actions/listing-actions";
 import type { ListingFilters } from "@/lib/actions/listing-actions";
 import { ListingGrid } from "@/components/listing/listing-grid";
 import { FilterSidebar } from "@/components/listing/filter-sidebar";
@@ -13,7 +13,10 @@ interface HomeProps {
 
 export default async function Home({ searchParams }: HomeProps) {
   const params = await searchParams;
-  const listings = await getActiveListings("housing", params);
+  const [listings, prices] = await Promise.all([
+    getActiveListings("housing", params),
+    getAllPrices("housing"),
+  ]);
 
   return (
     <div>
@@ -33,7 +36,7 @@ export default async function Home({ searchParams }: HomeProps) {
       {/* Mobile filter trigger (rendered inside FilterSidebar) */}
       <Suspense fallback={null}>
         <div className="tablet:hidden">
-          <FilterSidebar type="housing" />
+          <FilterSidebar type="housing" prices={prices} />
         </div>
       </Suspense>
 
@@ -42,7 +45,7 @@ export default async function Home({ searchParams }: HomeProps) {
         {/* Desktop sidebar */}
         <Suspense fallback={null}>
           <div className="hidden tablet:block">
-            <FilterSidebar type="housing" />
+            <FilterSidebar type="housing" prices={prices} />
           </div>
         </Suspense>
 

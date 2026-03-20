@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getActiveListings } from "@/lib/actions/listing-actions";
+import { getActiveListings, getAllPrices } from "@/lib/actions/listing-actions";
 import type { ListingFilters } from "@/lib/actions/listing-actions";
 import { ListingGrid } from "@/components/listing/listing-grid";
 import { FilterSidebar } from "@/components/listing/filter-sidebar";
@@ -13,7 +13,10 @@ interface MarketplaceProps {
 
 export default async function MarketplacePage({ searchParams }: MarketplaceProps) {
   const params = await searchParams;
-  const listings = await getActiveListings("item", params);
+  const [listings, prices] = await Promise.all([
+    getActiveListings("item", params),
+    getAllPrices("item"),
+  ]);
 
   return (
     <div>
@@ -30,7 +33,7 @@ export default async function MarketplacePage({ searchParams }: MarketplaceProps
       {/* Mobile filter trigger */}
       <Suspense fallback={null}>
         <div className="tablet:hidden">
-          <FilterSidebar type="item" />
+          <FilterSidebar type="item" prices={prices} />
         </div>
       </Suspense>
 
@@ -39,7 +42,7 @@ export default async function MarketplacePage({ searchParams }: MarketplaceProps
         {/* Desktop sidebar */}
         <Suspense fallback={null}>
           <div className="hidden tablet:block">
-            <FilterSidebar type="item" />
+            <FilterSidebar type="item" prices={prices} />
           </div>
         </Suspense>
 
