@@ -137,8 +137,8 @@ Accept overwriting existing files if prompted. This scaffolds the Next.js projec
 - [ ] **Step 2: Install core dependencies**
 
 ```bash
-npm install mongoose @auth/mongodb-adapter next-auth@beta uploadthing @uploadthing/react
-npm install -D @types/node vitest @testing-library/react @testing-library/jest-dom jsdom
+npm install mongoose next-auth uploadthing @uploadthing/react
+npm install -D @types/node vitest @vitejs/plugin-react @testing-library/react @testing-library/jest-dom jsdom
 ```
 
 - [ ] **Step 3: Create `.env.example`**
@@ -1227,8 +1227,48 @@ Create `src/components/layout/top-nav.tsx`:
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState, useEffect, useCallback } from "react";
 import { Avatar } from "@/components/ui/avatar";
+
+function SearchBar() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const [query, setQuery] = useState(searchParams.get("q") ?? "");
+
+  const handleSearch = useCallback(
+    (value: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (value) {
+        params.set("q", value);
+      } else {
+        params.delete("q");
+      }
+      const target = pathname === "/marketplace" ? "/marketplace" : "/";
+      router.push(`${target}?${params.toString()}`, { scroll: false });
+    },
+    [router, searchParams, pathname]
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => handleSearch(query), 300);
+    return () => clearTimeout(timer);
+  }, [query, handleSearch]);
+
+  return (
+    <div className="flex items-center gap-space-2 px-space-4 py-space-2 bg-surface-elevated border border-border-subtle rounded-md w-[220px] focus-within:w-[320px] focus-within:border-accent-cardinal focus-within:shadow-[0_0_0_3px_rgba(139,26,26,0.06)] transition-all">
+      <span className="text-text-tertiary text-[14px] flex-shrink-0">⌕</span>
+      <input
+        type="text"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search..."
+        className="bg-transparent outline-none font-body text-[13px] text-text-primary w-full placeholder:text-text-tertiary"
+      />
+    </div>
+  );
+}
 
 interface TopNavProps {
   user?: { name: string; image?: string; role?: string } | null;
@@ -1271,6 +1311,7 @@ export function TopNav({ user }: TopNavProps) {
         </div>
       </div>
       <div className="flex items-center gap-space-4">
+        <SearchBar />
         {user?.role === "resident" && (
           <Link
             href="/new"
@@ -1400,13 +1441,27 @@ export function FAB() {
 }
 ```
 
-- [ ] **Step 5: Update `src/app/layout.tsx` with layout components**
+- [ ] **Step 5: Create SessionProvider wrapper**
+
+Create `src/components/layout/session-provider.tsx`:
+```typescript
+"use client";
+
+import { SessionProvider as NextAuthProvider } from "next-auth/react";
+
+export function SessionProvider({ children }: { children: React.ReactNode }) {
+  return <NextAuthProvider>{children}</NextAuthProvider>;
+}
+```
+
+- [ ] **Step 6: Update `src/app/layout.tsx` with layout components**
 
 ```typescript
 import type { Metadata } from "next";
 import { DM_Serif_Display, DM_Sans } from "next/font/google";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/auth-options";
+import { SessionProvider } from "@/components/layout/session-provider";
 import { TopNav } from "@/components/layout/top-nav";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { BottomNav } from "@/components/layout/bottom-nav";
@@ -1448,20 +1503,22 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${dmSerifDisplay.variable} ${dmSans.variable}`}>
       <body>
-        <TopNav user={user} />
-        <MobileHeader user={user} />
-        <main className="max-w-page mx-auto pb-24 tablet:pb-0">
-          {children}
-        </main>
-        <BottomNav />
-        {user?.role === "resident" && <FAB />}
+        <SessionProvider>
+          <TopNav user={user} />
+          <MobileHeader user={user} />
+          <main className="max-w-page mx-auto pb-24 tablet:pb-0">
+            {children}
+          </main>
+          <BottomNav />
+          {user?.role === "resident" && <FAB />}
+        </SessionProvider>
       </body>
     </html>
   );
 }
 ```
 
-- [ ] **Step 6: Verify layout in browser**
+- [ ] **Step 7: Verify layout in browser**
 
 ```bash
 npm run dev
@@ -1469,11 +1526,11 @@ npm run dev
 
 Check desktop (>768px): sticky top nav with Lorenzo logo, section links, sign in. Check mobile (<768px): mobile header + bottom nav.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 8: Commit**
 
 ```bash
 git add -A
-git commit -m "feat: add responsive layout — TopNav, BottomNav, MobileHeader, FAB"
+git commit -m "feat: add responsive layout — TopNav with search, BottomNav, MobileHeader, FAB, SessionProvider"
 ```
 
 ---
@@ -2163,10 +2220,8 @@ export default async function ListingPage({ params }: ListingPageProps) {
   // Count author's active listings
   let activeListingsCount = 0;
   if (listing.author) {
-    const authorListings = await getActiveListings(listing.type);
-    activeListingsCount = authorListings.filter(
-      (l: any) => l.author?._id === listing.author._id
-    ).length;
+    const { countAuthorListings } = await import("@/lib/actions/listing-actions");
+    activeListingsCount = await countAuthorListings(listing.author._id);
   }
 
   return (
@@ -2495,20 +2550,356 @@ export function PhotoUpload({ images, onChange, maxPhotos }: PhotoUploadProps) {
 
 - [ ] **Step 4: Write ListingForm component**
 
-Create `src/components/listing/listing-form.tsx` — this is a large client component that handles create + edit for both housing and item listings. It uses a multi-step flow: type selection → photos → details → preview.
+Create `src/components/listing/listing-form.tsx`:
+```typescript
+"use client";
 
-This file is large (~300 lines). Implement the full multi-step form with:
-- Step 1: Type selection (two large cards: Housing / Item)
-- Step 2: Photo upload using the PhotoUpload component
-- Step 3: Type-specific fields (housing fields or item fields per spec)
-- Step 4: Preview with publish button
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { PhotoUpload } from "./photo-upload";
+import { createListing, updateListing } from "@/lib/actions/listing-actions";
+import { AMENITY_LABELS, ITEM_CATEGORY_LABELS } from "@/lib/constants";
+import type { ListingType, HousingCategory, SpotType, GenderPreference, DietaryPreference, ItemCategory, ItemCondition, Amenity } from "@/types";
 
-The form calls a server action `createListing` or `updateListing` on submit.
+type Step = "type" | "photos" | "details" | "preview";
+
+interface ListingFormProps {
+  existing?: any | null;
+}
+
+export function ListingForm({ existing }: ListingFormProps) {
+  const router = useRouter();
+  const isEditing = !!existing;
+
+  const [step, setStep] = useState<Step>(isEditing ? "details" : "type");
+  const [submitting, setSubmitting] = useState(false);
+
+  // Shared fields
+  const [type, setType] = useState<ListingType>(existing?.type ?? "housing");
+  const [title, setTitle] = useState(existing?.title ?? "");
+  const [description, setDescription] = useState(existing?.description ?? "");
+  const [images, setImages] = useState<string[]>(existing?.images ?? []);
+
+  // Housing fields
+  const [housingCategory, setHousingCategory] = useState<HousingCategory>(existing?.housing?.category ?? "sublease");
+  const [spotType, setSpotType] = useState<SpotType>(existing?.housing?.spotType ?? "private");
+  const [bedrooms, setBedrooms] = useState(existing?.housing?.bedrooms ?? 3);
+  const [bathrooms, setBathrooms] = useState(existing?.housing?.bathrooms ?? 3);
+  const [rent, setRent] = useState(existing?.housing?.rent ?? 0);
+  const [utilitiesIncluded, setUtilitiesIncluded] = useState(existing?.housing?.utilitiesIncluded ?? false);
+  const [negotiable, setNegotiable] = useState(existing?.housing?.negotiable ?? false);
+  const [gender, setGender] = useState<GenderPreference>(existing?.housing?.gender ?? "any");
+  const [dietary, setDietary] = useState<DietaryPreference>(existing?.housing?.dietary ?? "any");
+  const [furnished, setFurnished] = useState(existing?.housing?.furnished ?? false);
+  const [floor, setFloor] = useState(existing?.housing?.floor ?? 1);
+  const [startDate, setStartDate] = useState(existing?.housing?.startDate?.split("T")[0] ?? "");
+  const [endDate, setEndDate] = useState(existing?.housing?.endDate?.split("T")[0] ?? "");
+  const [parkingAvailable, setParkingAvailable] = useState(existing?.housing?.parking?.available ?? false);
+  const [parkingType, setParkingType] = useState(existing?.housing?.parking?.type ?? "fixed");
+  const [parkingLevel, setParkingLevel] = useState(existing?.housing?.parking?.level ?? "");
+  const [amenities, setAmenities] = useState<Amenity[]>(existing?.housing?.amenities ?? []);
+
+  // Item fields
+  const [itemCategory, setItemCategory] = useState<ItemCategory>(existing?.item?.category ?? "furniture");
+  const [itemPrice, setItemPrice] = useState(existing?.item?.price ?? 0);
+  const [isFree, setIsFree] = useState(existing?.item?.price === 0);
+  const [condition, setCondition] = useState<ItemCondition>(existing?.item?.condition ?? "good");
+  const [pickupFloor, setPickupFloor] = useState(existing?.item?.pickupFloor ?? 0);
+
+  const maxPhotos = type === "housing" ? 8 : 5;
+
+  const toggleAmenity = (a: Amenity) => {
+    setAmenities((prev) =>
+      prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]
+    );
+  };
+
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    const data: any = { type, title, description, images };
+
+    if (type === "housing") {
+      data.housing = {
+        category: housingCategory, spotType, bedrooms, bathrooms,
+        rent, utilitiesIncluded, negotiable, gender, dietary,
+        furnished, floor, startDate: new Date(startDate), endDate: new Date(endDate),
+        parking: parkingAvailable ? { available: true, type: parkingType, level: parkingLevel || undefined } : undefined,
+        amenities,
+      };
+    } else {
+      data.item = {
+        category: itemCategory, price: isFree ? 0 : itemPrice,
+        condition, pickupFloor: pickupFloor || undefined,
+      };
+    }
+
+    if (isEditing) {
+      await updateListing(existing._id, data);
+      router.push(`/listing/${existing._id}`);
+    } else {
+      const listing = await createListing(data);
+      router.push(`/listing/${listing._id}`);
+    }
+  };
+
+  // --- Step: Type Selection ---
+  if (step === "type") {
+    return (
+      <div className="grid grid-cols-2 gap-space-5">
+        {(["housing", "item"] as const).map((t) => (
+          <button
+            key={t}
+            onClick={() => { setType(t); setStep("photos"); }}
+            className={`p-space-8 border text-center transition-all hover:shadow-md ${
+              type === t ? "border-accent-cardinal" : "border-border-default"
+            }`}
+          >
+            <div className="font-display text-h2 mb-space-2">
+              {t === "housing" ? "Housing" : "Item"}
+            </div>
+            <div className="text-small text-text-secondary">
+              {t === "housing" ? "Sublease, lease transfer, or roommate search" : "Furniture, electronics, or free stuff"}
+            </div>
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  // --- Step: Photos ---
+  if (step === "photos") {
+    return (
+      <div>
+        <h2 className="font-display text-h3 mb-space-5">Photos</h2>
+        <PhotoUpload images={images} onChange={setImages} maxPhotos={maxPhotos} />
+        <div className="flex gap-space-3 mt-space-6">
+          {!isEditing && <Button variant="secondary" onClick={() => setStep("type")}>Back</Button>}
+          <Button onClick={() => setStep("details")}>Continue</Button>
+        </div>
+      </div>
+    );
+  }
+
+  // --- Step: Details ---
+  if (step === "details") {
+    return (
+      <div>
+        <h2 className="font-display text-h3 mb-space-5">Details</h2>
+
+        <Input label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={type === "housing" ? "e.g. Private Room" : "e.g. IKEA Desk"} className="mb-space-4" />
+
+        {type === "housing" ? (
+          <div className="space-y-space-4">
+            {/* Category */}
+            <div>
+              <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Category</label>
+              <div className="flex gap-space-2">
+                {(["sublease", "lease-transfer", "roommate-search"] as const).map((c) => (
+                  <button key={c} onClick={() => setHousingCategory(c)} className={`px-space-4 py-space-2 text-caption uppercase tracking-[1px] border ${housingCategory === c ? "bg-text-primary text-text-inverse border-text-primary" : "border-border-default text-text-secondary"}`}>
+                    {c.replace("-", " ")}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Spot type */}
+            <div>
+              <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Room Type</label>
+              <div className="flex gap-space-2">
+                {(["private", "shared", "hall"] as const).map((s) => (
+                  <button key={s} onClick={() => setSpotType(s)} className={`px-space-4 py-space-2 text-caption uppercase tracking-[1px] border ${spotType === s ? "bg-text-primary text-text-inverse border-text-primary" : "border-border-default text-text-secondary"}`}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-space-4">
+              <Input label="Bedrooms" type="number" min={1} max={6} value={bedrooms} onChange={(e) => setBedrooms(Number(e.target.value))} />
+              <Input label="Bathrooms" type="number" min={1} max={6} value={bathrooms} onChange={(e) => setBathrooms(Number(e.target.value))} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-space-4">
+              <Input label="Monthly Rent ($)" type="number" min={0} value={rent} onChange={(e) => setRent(Number(e.target.value))} />
+              <Input label="Floor" type="number" min={1} max={30} value={floor} onChange={(e) => setFloor(Number(e.target.value))} />
+            </div>
+
+            <div className="flex gap-space-5 flex-wrap">
+              {[
+                { label: "Utilities Included", value: utilitiesIncluded, set: setUtilitiesIncluded },
+                { label: "Negotiable", value: negotiable, set: setNegotiable },
+                { label: "Furnished", value: furnished, set: setFurnished },
+              ].map(({ label, value, set }) => (
+                <label key={label} className="flex items-center gap-space-2 text-small text-text-secondary cursor-pointer">
+                  <input type="checkbox" checked={value} onChange={(e) => set(e.target.checked)} className="accent-accent-cardinal" />
+                  {label}
+                </label>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-space-4">
+              <div>
+                <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Gender Preference</label>
+                <select value={gender} onChange={(e) => setGender(e.target.value as GenderPreference)} className="w-full border border-border-default bg-surface-primary p-space-3 text-body">
+                  <option value="any">Any</option>
+                  <option value="female">Female only</option>
+                  <option value="male">Male only</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Dietary</label>
+                <select value={dietary} onChange={(e) => setDietary(e.target.value as DietaryPreference)} className="w-full border border-border-default bg-surface-primary p-space-3 text-body">
+                  <option value="any">Any</option>
+                  <option value="vegetarian">Vegetarian</option>
+                  <option value="non-vegetarian">Non-vegetarian</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-space-4">
+              <Input label="Start Date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <Input label="End Date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+            </div>
+
+            {/* Parking */}
+            <label className="flex items-center gap-space-2 text-small text-text-secondary cursor-pointer">
+              <input type="checkbox" checked={parkingAvailable} onChange={(e) => setParkingAvailable(e.target.checked)} className="accent-accent-cardinal" />
+              Parking Available
+            </label>
+            {parkingAvailable && (
+              <div className="grid grid-cols-2 gap-space-4 pl-space-5">
+                <div>
+                  <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Parking Type</label>
+                  <select value={parkingType} onChange={(e) => setParkingType(e.target.value)} className="w-full border border-border-default bg-surface-primary p-space-3 text-body">
+                    <option value="fixed">Fixed</option>
+                    <option value="tandem">Tandem</option>
+                  </select>
+                </div>
+                <Input label="Parking Level" value={parkingLevel} onChange={(e) => setParkingLevel(e.target.value)} placeholder="e.g. B1" />
+              </div>
+            )}
+
+            {/* Amenities */}
+            <div>
+              <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Amenities</label>
+              <div className="flex flex-wrap gap-space-2">
+                {(Object.keys(AMENITY_LABELS) as Amenity[]).map((a) => (
+                  <button key={a} onClick={() => toggleAmenity(a)} className={`text-caption px-space-3 py-[4px] border ${amenities.includes(a) ? "bg-accent-cardinal text-text-inverse border-accent-cardinal" : "border-border-default text-text-secondary"}`}>
+                    {AMENITY_LABELS[a]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* Item fields */
+          <div className="space-y-space-4">
+            <div>
+              <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Category</label>
+              <select value={itemCategory} onChange={(e) => setItemCategory(e.target.value as ItemCategory)} className="w-full border border-border-default bg-surface-primary p-space-3 text-body">
+                {(Object.entries(ITEM_CATEGORY_LABELS)).map(([val, label]) => (
+                  <option key={val} value={val}>{label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-space-4">
+              <label className="flex items-center gap-space-2 text-small text-text-secondary cursor-pointer">
+                <input type="checkbox" checked={isFree} onChange={(e) => { setIsFree(e.target.checked); if (e.target.checked) setItemPrice(0); }} className="accent-accent-cardinal" />
+                Free
+              </label>
+              {!isFree && <Input label="Price ($)" type="number" min={0} value={itemPrice} onChange={(e) => setItemPrice(Number(e.target.value))} />}
+            </div>
+
+            <div>
+              <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Condition</label>
+              <div className="flex gap-space-2">
+                {(["new", "like-new", "good", "fair"] as const).map((c) => (
+                  <button key={c} onClick={() => setCondition(c)} className={`px-space-4 py-space-2 text-caption uppercase tracking-[1px] border ${condition === c ? "bg-text-primary text-text-inverse border-text-primary" : "border-border-default text-text-secondary"}`}>
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <Input label="Pickup Floor" type="number" min={0} value={pickupFloor} onChange={(e) => setPickupFloor(Number(e.target.value))} />
+          </div>
+        )}
+
+        {/* Description (shared) */}
+        <div className="mt-space-4">
+          <label className="block text-caption uppercase tracking-[1.5px] text-text-tertiary mb-space-2">Description</label>
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder="Tell potential roommates or buyers about this listing..." className="w-full border border-border-default bg-surface-primary p-space-4 text-body text-text-primary resize-none outline-none focus:border-accent-cardinal" />
+        </div>
+
+        <div className="flex gap-space-3 mt-space-6">
+          <Button variant="secondary" onClick={() => setStep("photos")}>Back</Button>
+          <Button onClick={() => setStep("preview")}>Preview</Button>
+        </div>
+      </div>
+    );
+  }
+
+  // --- Step: Preview ---
+  return (
+    <div>
+      <h2 className="font-display text-h3 mb-space-5">Preview</h2>
+
+      {/* Photo preview */}
+      {images.length > 0 && (
+        <div className="grid grid-cols-3 gap-[2px] mb-space-5 h-[200px]">
+          {images.slice(0, 3).map((url, i) => (
+            <img key={url} src={url} alt={`Preview ${i + 1}`} className="w-full h-full object-cover" />
+          ))}
+        </div>
+      )}
+
+      <h3 className="font-display text-h2 mb-space-2">{title || "Untitled"}</h3>
+
+      {type === "housing" && (
+        <div className="space-y-space-2 mb-space-4">
+          <div className="flex gap-space-2">
+            <Badge>{housingCategory.replace("-", " ")}</Badge>
+            <Badge>{spotType}</Badge>
+          </div>
+          <div className="text-price text-accent-cardinal">${rent}<span className="text-small text-text-tertiary">/mo</span></div>
+          <div className="text-small text-text-secondary">{bedrooms}B{bathrooms}B · Floor {floor} · {gender}</div>
+        </div>
+      )}
+
+      {type === "item" && (
+        <div className="space-y-space-2 mb-space-4">
+          <Badge>{ITEM_CATEGORY_LABELS[itemCategory]}</Badge>
+          <div className="text-price text-accent-cardinal">{isFree ? "Free" : `$${itemPrice}`}</div>
+          <div className="text-small text-text-secondary">{condition} · Floor {pickupFloor}</div>
+        </div>
+      )}
+
+      {description && <p className="text-body text-text-secondary whitespace-pre-line mb-space-6">{description}</p>}
+
+      <div className="flex gap-space-3">
+        <Button variant="secondary" onClick={() => setStep("details")}>Edit</Button>
+        <Button onClick={handleSubmit} disabled={submitting || !title}>
+          {submitting ? "Publishing..." : isEditing ? "Save Changes" : "Publish"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+```
 
 - [ ] **Step 5: Write server actions for create/update/delete**
 
 Add to `src/lib/actions/listing-actions.ts`:
 ```typescript
+export async function countAuthorListings(authorId: string): Promise<number> {
+  await connectDB();
+  return Listing.countDocuments({ author: authorId, status: "active" });
+}
+
 export async function createListing(data: any) {
   await connectDB();
   const listing = await Listing.create({
@@ -2959,11 +3350,126 @@ export default function SignInPage() {
 
 - [ ] **Step 3: Write Registration page**
 
-Create `src/app/auth/register/page.tsx` — a client component with two paths:
-1. "I live at Lorenzo" → invite code input → unit number + floor + phone → submit
-2. "I'm looking for housing" → immediately set as browser role → redirect home
+Create `src/app/auth/register/page.tsx`:
+```typescript
+"use client";
 
-This form calls `completeRegistration` server action and then redirects.
+import { useState } from "react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { validateInviteCode, completeRegistration } from "@/lib/actions/auth-actions";
+
+type Step = "role" | "resident-details";
+
+export default function RegisterPage() {
+  const { data: session } = useSession();
+  const router = useRouter();
+  const [step, setStep] = useState<Step>("role");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const [inviteCode, setInviteCode] = useState("");
+  const [unitNumber, setUnitNumber] = useState("");
+  const [floor, setFloor] = useState("");
+  const [phone, setPhone] = useState("");
+
+  if (!session?.user?.email) {
+    router.push("/auth/signin");
+    return null;
+  }
+
+  const handleBrowser = async () => {
+    setSubmitting(true);
+    await completeRegistration(session.user!.email!, { role: "browser" });
+    router.push("/");
+  };
+
+  const handleResident = async () => {
+    setError("");
+    setSubmitting(true);
+
+    const valid = await validateInviteCode(inviteCode);
+    if (!valid) {
+      setError("Invalid or expired invite code.");
+      setSubmitting(false);
+      return;
+    }
+
+    await completeRegistration(session.user!.email!, {
+      role: "resident",
+      inviteCode,
+      unitNumber,
+      floor: floor ? Number(floor) : undefined,
+      phone,
+    });
+
+    router.push("/claim");
+  };
+
+  if (step === "role") {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <div className="max-w-md w-full">
+          <h1 className="font-display text-h1 mb-space-2 text-center">Join Lorenzo</h1>
+          <p className="text-body text-text-secondary text-center mb-space-8">
+            How would you like to use the marketplace?
+          </p>
+          <div className="space-y-space-3">
+            <button
+              onClick={() => setStep("resident-details")}
+              className="w-full p-space-6 border border-border-default text-left hover:shadow-md transition-all"
+            >
+              <div className="font-display text-h3 mb-space-1">I live at Lorenzo</div>
+              <div className="text-small text-text-secondary">
+                Post listings, manage your profile, and connect with neighbors. Requires an invite code.
+              </div>
+            </button>
+            <button
+              onClick={handleBrowser}
+              disabled={submitting}
+              className="w-full p-space-6 border border-border-default text-left hover:shadow-md transition-all"
+            >
+              <div className="font-display text-h3 mb-space-1">I&apos;m looking for housing</div>
+              <div className="text-small text-text-secondary">
+                Browse listings, save favorites, and contact residents via WhatsApp.
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="max-w-sm w-full">
+        <h1 className="font-display text-h1 mb-space-2">Resident Details</h1>
+        <p className="text-body text-text-secondary mb-space-6">
+          Verify your residency to start posting listings.
+        </p>
+
+        <div className="space-y-space-4">
+          <Input label="Invite Code" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} placeholder="e.g. LORENZO-2026" />
+          <Input label="Unit Number" value={unitNumber} onChange={(e) => setUnitNumber(e.target.value)} placeholder="e.g. 612" />
+          <Input label="Floor" type="number" value={floor} onChange={(e) => setFloor(e.target.value)} placeholder="e.g. 6" />
+          <Input label="Phone (for WhatsApp)" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 213-555-0123" />
+        </div>
+
+        {error && <p className="text-small text-semantic-error mt-space-3">{error}</p>}
+
+        <div className="flex gap-space-3 mt-space-6">
+          <Button variant="secondary" onClick={() => setStep("role")}>Back</Button>
+          <Button onClick={handleResident} disabled={submitting || !inviteCode || !unitNumber}>
+            {submitting ? "Verifying..." : "Complete Registration"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+```
 
 - [ ] **Step 4: Commit**
 
@@ -3034,7 +3540,111 @@ export async function dismissClaim(listingId: string) {
 
 - [ ] **Step 2: Write Claim page**
 
-Create `src/app/claim/page.tsx` — shows unclaimed listings that match the current user's name/phone, with "Claim" and "Not Mine" buttons per listing.
+Create `src/app/claim/page.tsx`:
+```typescript
+import { redirect } from "next/navigation";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth/auth-options";
+import { getUnclaimedMatches } from "@/lib/actions/claim-actions";
+import { ClaimList } from "./claim-list";
+
+export default async function ClaimPage() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user) redirect("/auth/signin");
+  if ((session.user as any).role !== "resident") redirect("/");
+
+  const matches = await getUnclaimedMatches();
+
+  if (matches.length === 0) redirect("/");
+
+  return (
+    <div className="px-space-7 py-space-8 max-w-[700px] mx-auto">
+      <h1 className="font-display text-h1 mb-space-2">Claim Your Listings</h1>
+      <p className="text-body text-text-secondary mb-space-8">
+        We found listings from the WhatsApp group that might be yours. Claim them to manage them from your profile.
+      </p>
+      <ClaimList matches={matches} />
+    </div>
+  );
+}
+```
+
+Create `src/app/claim/claim-list.tsx`:
+```typescript
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { claimListing } from "@/lib/actions/claim-actions";
+import { formatPrice } from "@/lib/utils";
+
+interface ClaimListProps {
+  matches: any[];
+}
+
+export function ClaimList({ matches }: ClaimListProps) {
+  const router = useRouter();
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const [claiming, setClaiming] = useState<string | null>(null);
+
+  const visible = matches.filter((m) => !dismissed.has(m._id));
+
+  const handleClaim = async (id: string) => {
+    setClaiming(id);
+    await claimListing(id);
+    setClaiming(null);
+    setDismissed((prev) => new Set(prev).add(id));
+  };
+
+  const handleDismiss = (id: string) => {
+    setDismissed((prev) => new Set(prev).add(id));
+  };
+
+  if (visible.length === 0) {
+    router.push("/");
+    return null;
+  }
+
+  return (
+    <div className="space-y-space-4">
+      {visible.map((listing) => (
+        <div key={listing._id} className="border border-border-default p-space-5">
+          <div className="flex justify-between items-start mb-space-3">
+            <div>
+              <h3 className="font-display text-h3">{listing.title}</h3>
+              <p className="text-small text-text-secondary mt-space-1">
+                {listing.type === "housing" && listing.housing
+                  ? `${listing.housing.category} · ${formatPrice(listing.housing.rent)}/mo`
+                  : listing.item
+                  ? `${listing.item.category} · ${listing.item.price === 0 ? "Free" : formatPrice(listing.item.price)}`
+                  : ""}
+              </p>
+            </div>
+            {listing.originalPosterName && (
+              <Badge variant="outline">{listing.originalPosterName}</Badge>
+            )}
+          </div>
+          {listing.description && (
+            <p className="text-small text-text-tertiary mb-space-4 line-clamp-2">
+              {listing.description}
+            </p>
+          )}
+          <div className="flex gap-space-3">
+            <Button onClick={() => handleClaim(listing._id)} disabled={claiming === listing._id}>
+              {claiming === listing._id ? "Claiming..." : "Claim This Listing"}
+            </Button>
+            <Button variant="secondary" onClick={() => handleDismiss(listing._id)}>
+              Not Mine
+            </Button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+```
 
 - [ ] **Step 3: Commit**
 
