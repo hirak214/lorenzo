@@ -308,7 +308,7 @@ function makeHousingTitle(msg: ChatMessage): string {
 
 function makeItemTitle(text: string): string {
   const m = text.match(/selling\s+(.{5,60})/i) || text.match(/for\s+sale[:\-\s]+(.{5,60})/i);
-  if (m) return m[1].trim().replace(/\n.*/s, "");
+  if (m) return m[1].trim().replace(/\n[\s\S]*/, "");
   return text.split("\n")[0].slice(0, 80);
 }
 
