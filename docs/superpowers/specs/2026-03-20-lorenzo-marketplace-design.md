@@ -35,9 +35,9 @@ Designed to look like nothing else in the marketplace category. Inspired by edit
 | Framework | Next.js 14+ (App Router) | TypeScript, Server Components + Server Actions |
 | Database | MongoDB Atlas | Free tier (512 MB), Mongoose ODM |
 | Image Hosting | Uploadthing | Free tier (2 GB) |
-| Authentication | NextAuth.js | Google + Apple OAuth |
+| Authentication | NextAuth.js | Google OAuth (Apple OAuth optional, requires $99/yr dev account) |
 | Hosting | Vercel | Free tier, zero-config deployment |
-| Total Cost | **$0** | All services on free tier |
+| Total Cost | **$0** | All services on free tier (Apple OAuth adds $99/yr if enabled) |
 
 ### Architecture
 
@@ -45,7 +45,7 @@ Designed to look like nothing else in the marketplace category. Inspired by edit
 - **Server Actions** for all mutations (create listing, toggle favorite, update profile)
 - **Server Components** for all reads (listing pages, browse, profile)
 - **API Routes** only where external access is needed (Uploadthing webhook, NextAuth callbacks)
-- **Open source**: MIT license, contributor-friendly setup with `.env.example` and Docker-based local development
+- **Open source**: MIT license, contributor-friendly setup with `.env.example` (no Docker required — uses MongoDB Atlas free tier for local dev)
 
 ---
 
@@ -108,7 +108,7 @@ Inspired by USC's architectural heritage: limestone, brick, brass hardware.
 | Caption | DM Sans | 10px | 400 | 1.4 | 2px, uppercase |
 | Price | DM Sans | 24px | 500 | 1.1 | - |
 
-### Spacing (8px grid)
+### Spacing (4px base grid)
 
 | Token | Value |
 |---|---|
@@ -170,18 +170,24 @@ interface User {
 ```typescript
 interface Listing {
   _id: ObjectId
-  author: ObjectId            // ref → User
+  author: ObjectId | null     // ref → User, null for pre-populated unclaimed listings
   type: 'housing' | 'item'
-  status: 'active' | 'claimed' | 'sold' | 'expired'
+  status: 'active' | 'sold' | 'removed'
   title: string
   description: string
-  images: string[]            // Uploadthing URLs
+  images: string[]            // Uploadthing URLs, max 2MB per image (client-side compressed)
+
+  // Pre-population fields
+  isClaimed: boolean          // false for pre-populated listings awaiting claim
+  originalPosterName?: string // from chat parse, used for claim matching
+  originalPosterPhone?: string // from chat parse, used for claim matching
 
   // Housing-specific
   housing?: {
     category: 'sublease' | 'lease-transfer' | 'roommate-search'
     spotType: 'private' | 'shared' | 'hall'
-    bedBath: string           // e.g. "3B3B"
+    bedrooms: number          // e.g. 3
+    bathrooms: number         // e.g. 3
     rent: number
     utilitiesIncluded: boolean
     negotiable: boolean
@@ -197,7 +203,7 @@ interface Listing {
       level?: string          // e.g. "B1", "B2"
       costPerMonth?: number
     }
-    amenities: string[]
+    amenities: string[]       // predefined enum, see Building Amenities below
   }
 
   // Item-specific
@@ -292,7 +298,7 @@ interface InviteCode {
 Each card contains:
 1. **Photo** with category badge overlay (bottom-left) and save icon (top-right)
 2. **Title** (DM Serif Display) + **Price** (DM Sans, cardinal accent) on same row
-3. **Meta line:** bed/bath · floor · gender
+3. **Meta line:** bedrooms/bathrooms · floor · gender
 4. **Tags:** furnished, utilities, date range (uppercase, surface-elevated background)
 5. **Seller strip** (trust layer): avatar initial, name, unit number, "Verified" badge
 
@@ -307,7 +313,14 @@ Each card contains:
 ### Search
 - Input expands on focus (220px → 320px on desktop)
 - Searches title, description, and key fields
-- Instant results as you type (debounced 300ms)
+- Uses MongoDB `$text` index on title + description for server-side search
+- Debounced 300ms client-side before firing server query
+- At current scale (~500 max listings), full-page data fetch with client-side filtering is acceptable as a simpler alternative
+
+### Pagination
+- At current scale (<500 listings), all active listings are loaded in a single server fetch
+- Client-side filtering and sorting on the loaded data
+- If listings exceed 500, switch to cursor-based pagination with 24 items per page and a "Load more" button (not infinite scroll)
 
 ---
 
@@ -325,7 +338,7 @@ Each card contains:
 
 1. **Badge row:** Listing type, furnished status, utilities
 2. **Title:** DM Serif Display, 36px
-3. **Subtitle:** bed/bath · floor · view
+3. **Subtitle:** bedrooms/bathrooms · floor · view
 4. **Price row:** Price (32px, cardinal) + "Negotiable" tag if applicable
 5. **Detail grid** (2-column):
    - Room Type, Layout, Gender, Dietary, Move-in, Move-out, Floor, Parking
@@ -337,7 +350,7 @@ Each card contains:
 1. **Seller card** (above the fold):
    - Avatar, name, unit, floor, "Resident since [date]"
    - Verification badge with explanation: "Identity confirmed via building invite code and Google account"
-   - Stats: Listed [N days ago], Active Listings, Response Time, Completed transactions
+   - Stats: Listed [N days ago], Active Listings count
 
 2. **CTA block:**
    - Primary: "Contact on WhatsApp" (WhatsApp green `#25D366`)
@@ -366,7 +379,7 @@ Simpler version of housing browse for items/furniture.
 - **Categories:** Furniture, Electronics, Clothing, Kitchen/Home, Books, Free Stuff, Other
 - **Card layout:** Image + title + price + condition + pickup floor
 - **Filters:** Category, price range, condition, free items only
-- **No** gender, dietary, date range, bed/bath, or parking filters
+- **No** gender, dietary, date range, bedrooms/bathrooms, or parking filters
 - "Free Stuff" is a first-class filter with prominent placement
 
 ---
@@ -387,7 +400,7 @@ Simpler version of housing browse for items/furniture.
 **Housing fields:**
 - Category (sublease / lease transfer / roommate search)
 - Spot type (private / shared / hall)
-- Bed/Bath config
+- Bedrooms + Bathrooms (number inputs)
 - Monthly rent + utilities included toggle + negotiable toggle
 - Gender preference
 - Dietary preference
@@ -408,6 +421,37 @@ Simpler version of housing browse for items/furniture.
 - Full preview matching the listing detail layout
 - Edit buttons to go back to any step
 - "Publish" button
+
+### Image Upload Constraints
+- Max 2 MB per image (client-side compression before upload using browser Canvas API)
+- Accepted formats: JPEG, PNG, WebP
+- Uploadthing generates optimized thumbnails automatically
+- Budget: ~80 users × ~3 listings × ~5 images × ~1 MB = ~1.2 GB, within 2 GB free tier
+
+---
+
+## Edit Listing Flow
+
+- Route: `/new?edit=[listingId]` — reuses the Create Listing page with pre-filled data
+- Only the listing author can edit (server-side check)
+- All fields are editable post-publish except `type` (housing vs. item)
+- Photos can be added, removed, and reordered
+- Changes take effect immediately on save (no re-approval)
+- "Mark as Sold" and "Remove Listing" are available on the edit page and on the profile page
+- Editing updates `updatedAt` but does not change `createdAt` or the listing's position in browse order
+
+### Listing Status State Machine
+
+```
+active → sold       (author marks manually via edit page or profile)
+active → removed    (author removes listing)
+unclaimed (active, isClaimed: false) → active (resident claims it, author is set)
+unclaimed (active, isClaimed: false) → removed (auto-removed after 30 days if unclaimed)
+```
+
+- There is no "expired" status. Listings stay active until the author acts. Auto-expiration is a v2 feature.
+- "sold" is used for both housing (lease taken) and items (sold/given away).
+- "removed" means the author deleted it. Not shown in browse, but preserved in DB.
 
 ---
 
@@ -444,10 +488,14 @@ Simpler version of housing browse for items/furniture.
 3. If no code → browser role, can browse + save + contact, cannot post
 
 ### Claim Flow (Launch)
-1. Resident signs up with unit number
-2. App checks pre-populated listings matching that unit/name
-3. If match found: "We found a listing that might be yours — want to claim it?"
-4. User reviews and claims or dismisses
+1. Resident signs up with unit number and phone
+2. App queries listings where `isClaimed: false` and matches `originalPosterName` (fuzzy) or `originalPosterPhone` (exact)
+3. If match(es) found → redirect to `/claim` page
+4. `/claim` page shows a list of potential matches with listing previews
+5. User can "Claim" (sets `author` to their user ID, `isClaimed: true`) or "Not Mine" (dismisses)
+6. If multiple matches, user can claim individually
+7. If no matches → redirect to home, no claim page shown
+8. Unclaimed listings are auto-removed after 30 days
 
 ---
 
@@ -455,7 +503,7 @@ Simpler version of housing browse for items/furniture.
 
 Parse the last 2 weeks of WhatsApp chat data to seed the database:
 
-1. Extract housing listings with: title, rent, room type, bed/bath, gender, dates, floor, contact info
+1. Extract housing listings with: title, rent, room type, bedrooms/bathrooms, gender, dates, floor, contact info
 2. Extract item listings with: item name, price, condition
 3. Create "unclaimed" listings with `status: 'active'` and a system author
 4. When residents sign up, match by name/phone/unit and prompt to claim
@@ -522,6 +570,38 @@ lorenzo/
 
 ---
 
+## Responsive Breakpoints
+
+| Breakpoint | Value | Layout |
+|---|---|---|
+| Mobile | < 768px | Single column, bottom nav, FAB |
+| Tablet | 768px – 1024px | 2-column card grid, top nav |
+| Desktop | > 1024px | 3-column card grid (comfortable) or 4-column (compact), top nav |
+
+Desktop nav collapses to a hamburger at 768px. The density toggle is only shown at the desktop breakpoint.
+
+---
+
+## Building Amenities (Predefined Enum)
+
+These are the amenities available for housing listings. Users select from checkboxes, not free text:
+
+`rooftop-pool`, `fitness-center`, `study-lounge`, `movie-theater`, `game-room`, `in-unit-washer-dryer`, `package-lockers`, `ev-charging`, `controlled-access`, `pet-friendly`, `bbq-area`, `bike-storage`, `courtyard`, `concierge`, `furnished-common-areas`
+
+Displayed as human-readable labels with brass dot indicators on the listing detail page.
+
+---
+
+## Accessibility
+
+- All interactive elements are keyboard-navigable with visible focus indicators using `accent-cardinal` outline
+- Images require alt text (auto-generated placeholder: "[listing type] photo [n] of [total]", editable by author)
+- Color contrast: `text-primary` (#2C2420) on `surface-primary` (#F5F0E8) passes WCAG AA (contrast ratio ~10:1). `text-secondary` (55% opacity) also passes AA. `text-tertiary` (35% opacity) is used only for supplementary labels and is paired with adjacent higher-contrast text.
+- Screen reader labels on all icon-only buttons (save, FAB, nav icons)
+- Focus management: modals trap focus, closing returns focus to trigger element
+
+---
+
 ## Non-Goals (v1)
 
 These are explicitly deferred:
@@ -535,6 +615,8 @@ These are explicitly deferred:
 - Analytics/metrics
 - Payment processing
 - Rating/review system
+- Dark mode
+- Response time / completed transaction metrics on seller card (requires in-app messaging or transaction tracking)
 
 ---
 
