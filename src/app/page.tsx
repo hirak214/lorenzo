@@ -1,20 +1,53 @@
-export default function Home() {
+import { Suspense } from "react";
+import { getActiveListings } from "@/lib/actions/listing-actions";
+import { ListingGrid } from "@/components/listing/listing-grid";
+import { FilterBar } from "@/components/listing/filter-bar";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+
+interface HomeProps {
+  searchParams: Promise<{ category?: string }>;
+}
+
+export default async function Home({ searchParams }: HomeProps) {
+  const params = await searchParams;
+  const listings = await getActiveListings("housing", params.category);
+
   return (
-    <main className="min-h-screen bg-surface-primary p-space-8">
-      <h1 className="font-display text-h1 text-text-primary mb-space-4">
-        Lorenzo Marketplace
-      </h1>
-      <p className="font-body text-body text-text-secondary">
-        325 W Adams Blvd, Los Angeles
-      </p>
-      <div className="mt-space-6 flex gap-space-3">
-        <button className="bg-accent-cardinal text-text-inverse px-space-5 py-space-3 text-caption uppercase tracking-[1.5px] hover:bg-accent-cardinal-hover transition-colors">
-          Primary Button
-        </button>
-        <button className="border border-border-default text-text-secondary px-space-5 py-space-3 text-caption uppercase tracking-[1.5px] hover:border-border-strong transition-colors">
-          Secondary Button
-        </button>
+    <div>
+      {/* Page header */}
+      <div className="px-space-7 pt-space-8">
+        <h1 className="font-display text-[40px] leading-[1.05] text-text-primary">
+          Housing
+        </h1>
+        <p className="text-body text-text-secondary mt-space-2">
+          Find your next home at Lorenzo
+        </p>
+        <p className="text-caption text-text-tertiary tracking-[1px] mt-space-1">
+          {listings.length} active listing{listings.length !== 1 ? "s" : ""}
+        </p>
       </div>
-    </main>
+
+      {/* Filters */}
+      <Suspense fallback={null}>
+        <FilterBar type="housing" />
+      </Suspense>
+
+      {/* Results */}
+      {listings.length > 0 ? (
+        <ListingGrid listings={listings} />
+      ) : (
+        <EmptyState
+          title="No listings found"
+          description="Try broadening your search or check back later for new listings."
+          action={
+            <Link href="/">
+              <Button variant="secondary">Clear filters</Button>
+            </Link>
+          }
+        />
+      )}
+    </div>
   );
 }
