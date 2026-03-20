@@ -1,26 +1,119 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  /* Colors - surface */
+  --color-surface-primary: #F5F0E8;
+  --color-surface-elevated: #EDE7DC;
+  --color-surface-sunken: #E5DFD5;
+  --color-surface-overlay: rgba(44, 36, 32, 0.6);
+
+  /* Colors - text */
+  --color-text-primary: #2C2420;
+  --color-text-secondary: rgba(44, 36, 32, 0.55);
+  --color-text-tertiary: rgba(44, 36, 32, 0.35);
+  --color-text-inverse: #F5F0E8;
+
+  /* Colors - accent */
+  --color-accent-cardinal: #8B1A1A;
+  --color-accent-cardinal-hover: #6D1414;
+  --color-accent-brass: #C9A96E;
+  --color-accent-brass-muted: rgba(201, 169, 110, 0.2);
+
+  /* Colors - semantic */
+  --color-semantic-success: #3A6B4A;
+  --color-semantic-warning: #B8860B;
+  --color-semantic-error: #9B2C2C;
+  --color-semantic-info: #4A6B8A;
+
+  /* Colors - border */
+  --color-border-subtle: rgba(44, 36, 32, 0.08);
+  --color-border-default: rgba(44, 36, 32, 0.15);
+  --color-border-strong: rgba(44, 36, 32, 0.3);
+
+  /* Colors - brand */
+  --color-whatsapp: #25D366;
+
+  /* Font families */
+  --font-display: var(--font-dm-serif), serif;
+  --font-body: var(--font-dm-sans), sans-serif;
+
+  /* Font sizes */
+  --text-display: 48px;
+  --text-display--line-height: 1.05;
+  --text-h1: 36px;
+  --text-h1--line-height: 1.1;
+  --text-h2: 28px;
+  --text-h2--line-height: 1.15;
+  --text-h3: 22px;
+  --text-h3--line-height: 1.2;
+  --text-h4: 16px;
+  --text-h4--line-height: 1.4;
+  --text-body: 14px;
+  --text-body--line-height: 1.7;
+  --text-small: 12px;
+  --text-small--line-height: 1.5;
+  --text-caption: 10px;
+  --text-caption--line-height: 1.4;
+  --text-price: 24px;
+  --text-price--line-height: 1.1;
+
+  /* Spacing */
+  --spacing-space-1: 4px;
+  --spacing-space-2: 8px;
+  --spacing-space-3: 12px;
+  --spacing-space-4: 16px;
+  --spacing-space-5: 24px;
+  --spacing-space-6: 32px;
+  --spacing-space-7: 40px;
+  --spacing-space-8: 48px;
+  --spacing-space-10: 64px;
+  --spacing-space-12: 80px;
+  --spacing-space-16: 128px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(44, 36, 32, 0.04);
+  --shadow-md: 0 4px 12px rgba(44, 36, 32, 0.06);
+  --shadow-lg: 0 12px 40px rgba(44, 36, 32, 0.1);
+
+  /* Border radius */
+  --radius-none: 0px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+
+  /* Breakpoints */
+  --breakpoint-tablet: 768px;
+  --breakpoint-desktop: 1024px;
+
+  /* Max width */
+  --width-page: 1280px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    background-color: var(--color-surface-primary);
+    color: var(--color-text-primary);
+    font-family: var(--font-body);
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  :focus-visible {
+    outline: 2px solid var(--color-accent-cardinal);
+    outline-offset: 2px;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  .animate-shimmer {
+    background: linear-gradient(
+      90deg,
+      var(--color-surface-elevated) 25%,
+      var(--color-surface-sunken) 37%,
+      var(--color-surface-elevated) 63%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s ease infinite;
+  }
 }
