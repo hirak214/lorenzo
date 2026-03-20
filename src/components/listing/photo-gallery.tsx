@@ -12,7 +12,7 @@ export function PhotoGallery({ images, title }: PhotoGalleryProps) {
 
   if (images.length === 0) {
     return (
-      <div className="h-[300px] tablet:h-[420px] bg-surface-elevated flex items-center justify-center text-caption text-text-tertiary tracking-[1px]">
+      <div className="h-[300px] tablet:h-[420px] bg-surface-elevated flex items-center justify-center text-small text-text-secondary">
         No photos
       </div>
     );
@@ -38,7 +38,7 @@ export function PhotoGallery({ images, title }: PhotoGalleryProps) {
                 className="w-full h-full object-cover"
               />
               {i === 1 && images.length > 3 && (
-                <div className="absolute bottom-3 right-3 text-caption tracking-[1px] px-space-3 py-[4px] bg-surface-overlay text-text-inverse">
+                <div className="absolute bottom-3 right-3 text-small px-space-3 py-[4px] bg-surface-overlay text-text-inverse rounded-md">
                   +{images.length - 3} photos
                 </div>
               )}
@@ -59,7 +59,7 @@ export function PhotoGallery({ images, title }: PhotoGalleryProps) {
           alt={`${title} photo ${activeIndex + 1} of ${images.length}`}
           className="w-full h-full object-cover"
         />
-        <div className="absolute bottom-3 right-4 text-caption tracking-[1px] px-space-3 py-[4px] bg-surface-overlay text-text-inverse">
+        <div className="absolute bottom-3 right-4 text-small px-space-3 py-[4px] bg-surface-overlay text-text-inverse rounded-md">
           {activeIndex + 1} / {images.length}
         </div>
         {images.length > 1 && (

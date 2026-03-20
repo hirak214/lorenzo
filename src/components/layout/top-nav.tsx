@@ -62,7 +62,7 @@ export function TopNav({ user }: TopNavProps) {
       <div className="flex items-center gap-space-8">
         <Link href="/" className="block">
           <div className="font-bold text-h3 text-text-primary leading-none">Lorenzo</div>
-          <div className="text-caption tracking-[1px] text-text-tertiary mt-[2px]">325 W Adams Blvd</div>
+          <div className="text-caption text-text-tertiary mt-[2px]">325 W Adams Blvd</div>
         </Link>
         <div className="flex gap-space-6">
           {links.map((link) => (

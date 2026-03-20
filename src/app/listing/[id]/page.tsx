@@ -44,7 +44,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
   return (
     <div>
       {/* Breadcrumb */}
-      <div className="px-space-7 py-space-4 text-caption text-text-tertiary tracking-[0.5px]">
+      <div className="px-space-7 py-space-4 text-small text-text-tertiary">
         <Link href={h ? "/" : "/marketplace"} className="hover:text-text-primary transition-colors">
           {h ? "Housing" : "Marketplace"}
         </Link>

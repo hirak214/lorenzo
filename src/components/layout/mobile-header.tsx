@@ -12,7 +12,7 @@ export function MobileHeader({ user }: MobileHeaderProps) {
     <header className="flex tablet:hidden items-center justify-between px-space-4 py-space-3">
       <Link href="/">
         <div className="font-bold text-[24px] leading-none">Lorenzo</div>
-        <div className="text-caption tracking-[0.5px] text-text-tertiary mt-[2px]">325 W Adams Blvd</div>
+        <div className="text-caption text-text-tertiary mt-[2px]">325 W Adams Blvd</div>
       </Link>
       {user ? (
         <Link href="/profile"><Avatar name={user.name} image={user.image} size="sm" /></Link>
