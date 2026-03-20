@@ -19,8 +19,22 @@ export function buildWhatsAppUrl(
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
 }
 
-export function timeAgo(date: Date): string {
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+export function timeAgo(date: unknown): string {
+  if (!date) return "—";
+  let timestamp: number;
+  if (date instanceof Date) {
+    timestamp = date.getTime();
+  } else if (typeof date === "string") {
+    timestamp = Date.parse(date);
+  } else if (typeof date === "number") {
+    timestamp = date;
+  } else if (typeof date === "object" && date !== null && "$date" in date) {
+    timestamp = Date.parse(String((date as Record<string, unknown>).$date));
+  } else {
+    return "—";
+  }
+  if (!Number.isFinite(timestamp)) return "—";
+  const seconds = Math.floor((Date.now() - timestamp) / 1000);
   if (seconds < 60) return "just now";
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m ago`;
@@ -32,10 +46,24 @@ export function timeAgo(date: Date): string {
   return `${months}mo ago`;
 }
 
-export function formatDate(date: Date): string {
+export function formatDate(date: unknown): string {
+  if (!date) return "—";
+  let timestamp: number;
+  if (date instanceof Date) {
+    timestamp = date.getTime();
+  } else if (typeof date === "string") {
+    timestamp = Date.parse(date);
+  } else if (typeof date === "number") {
+    timestamp = date;
+  } else if (typeof date === "object" && date !== null && "$date" in date) {
+    timestamp = Date.parse(String((date as Record<string, unknown>).$date));
+  } else {
+    return "—";
+  }
+  if (!Number.isFinite(timestamp)) return "—";
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
-  }).format(date);
+  }).format(timestamp);
 }

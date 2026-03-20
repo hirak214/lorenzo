@@ -25,7 +25,7 @@ export function SellerCard({ author, listingCreatedAt, activeListingsCount }: Se
             {author.unitNumber && `Unit ${author.unitNumber}`}
             {author.floor && ` · Floor ${author.floor}`}
             {author.residentSince &&
-              ` · Resident since ${formatDate(new Date(author.residentSince))}`}
+              ` · Resident since ${formatDate(author.residentSince)}`}
           </div>
           {author.role === "resident" && (
             <>

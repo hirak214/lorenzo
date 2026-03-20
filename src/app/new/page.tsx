@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/auth-options";
-import { getListingById } from "@/lib/actions/listing-actions";
+import { getListingById } from "@/lib/db/queries";
 import { ListingForm } from "@/components/listing/listing-form";
 
 interface NewPageProps {

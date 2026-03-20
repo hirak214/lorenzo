@@ -34,25 +34,25 @@
   --color-whatsapp: #25D366;
 
   /* Font families */
-  --font-display: var(--font-dm-serif), serif;
+  --font-display: var(--font-dm-sans), sans-serif;
   --font-body: var(--font-dm-sans), sans-serif;
 
   /* Font sizes */
   --text-display: 48px;
-  --text-display--line-height: 1.05;
+  --text-display--line-height: 1.1;
   --text-h1: 36px;
-  --text-h1--line-height: 1.1;
+  --text-h1--line-height: 1.15;
   --text-h2: 28px;
-  --text-h2--line-height: 1.15;
+  --text-h2--line-height: 1.2;
   --text-h3: 22px;
-  --text-h3--line-height: 1.2;
+  --text-h3--line-height: 1.25;
   --text-h4: 16px;
   --text-h4--line-height: 1.4;
   --text-body: 14px;
-  --text-body--line-height: 1.7;
+  --text-body--line-height: 1.6;
   --text-small: 12px;
   --text-small--line-height: 1.5;
-  --text-caption: 10px;
+  --text-caption: 11px;
   --text-caption--line-height: 1.4;
   --text-price: 24px;
   --text-price--line-height: 1.1;

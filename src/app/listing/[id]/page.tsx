@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getListingById, countAuthorListings } from "@/lib/actions/listing-actions";
+import { getListingById, countAuthorListings } from "@/lib/db/queries";
 import { PhotoGallery } from "@/components/listing/photo-gallery";
 import { SellerCard } from "@/components/listing/seller-card";
 import { WhatsAppButton } from "@/components/listing/whatsapp-button";

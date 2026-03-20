@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { getActiveListings, getAllPrices } from "@/lib/actions/listing-actions";
-import type { ListingFilters } from "@/lib/actions/listing-actions";
+import { getActiveListings, getAllPrices } from "@/lib/db/queries";
+import type { ListingFilters } from "@/lib/db/queries";
 import { ListingGrid } from "@/components/listing/listing-grid";
 import { FilterSidebar } from "@/components/listing/filter-sidebar";
 import { EmptyState } from "@/components/ui/empty-state";
