@@ -1,18 +1,19 @@
 import { Suspense } from "react";
 import { getActiveListings } from "@/lib/actions/listing-actions";
+import type { ListingFilters } from "@/lib/actions/listing-actions";
 import { ListingGrid } from "@/components/listing/listing-grid";
-import { FilterBar } from "@/components/listing/filter-bar";
+import { FilterSidebar } from "@/components/listing/filter-sidebar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
 interface HomeProps {
-  searchParams: Promise<{ category?: string }>;
+  searchParams: Promise<ListingFilters>;
 }
 
 export default async function Home({ searchParams }: HomeProps) {
   const params = await searchParams;
-  const listings = await getActiveListings("housing", params.category);
+  const listings = await getActiveListings("housing", params);
 
   return (
     <div>
@@ -29,25 +30,39 @@ export default async function Home({ searchParams }: HomeProps) {
         </p>
       </div>
 
-      {/* Filters */}
+      {/* Mobile filter trigger (rendered inside FilterSidebar) */}
       <Suspense fallback={null}>
-        <FilterBar type="housing" />
+        <div className="tablet:hidden">
+          <FilterSidebar type="housing" />
+        </div>
       </Suspense>
 
-      {/* Results */}
-      {listings.length > 0 ? (
-        <ListingGrid listings={listings} />
-      ) : (
-        <EmptyState
-          title="No listings found"
-          description="Try broadening your search or check back later for new listings."
-          action={
-            <Link href="/">
-              <Button variant="secondary">Clear filters</Button>
-            </Link>
-          }
-        />
-      )}
+      {/* Desktop: sidebar + grid layout */}
+      <div className="flex">
+        {/* Desktop sidebar */}
+        <Suspense fallback={null}>
+          <div className="hidden tablet:block">
+            <FilterSidebar type="housing" />
+          </div>
+        </Suspense>
+
+        {/* Main content */}
+        <div className="flex-1 min-w-0">
+          {listings.length > 0 ? (
+            <ListingGrid listings={listings} />
+          ) : (
+            <EmptyState
+              title="No listings found"
+              description="Try broadening your search or check back later for new listings."
+              action={
+                <Link href="/">
+                  <Button variant="secondary">Clear filters</Button>
+                </Link>
+              }
+            />
+          )}
+        </div>
+      </div>
     </div>
   );
 }
