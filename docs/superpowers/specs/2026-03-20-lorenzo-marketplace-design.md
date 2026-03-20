@@ -505,7 +505,7 @@ Parse the last 2 weeks of WhatsApp chat data to seed the database:
 
 1. Extract housing listings with: title, rent, room type, bedrooms/bathrooms, gender, dates, floor, contact info
 2. Extract item listings with: item name, price, condition
-3. Create "unclaimed" listings with `status: 'active'` and a system author
+3. Create "unclaimed" listings with `status: 'active'`, `author: null`, and `isClaimed: false`
 4. When residents sign up, match by name/phone/unit and prompt to claim
 5. WhatsApp launch message: "Everything posted in the last 2 weeks is already live on Lorenzo Marketplace. Sign up to claim your listing and manage it."
 
@@ -596,7 +596,7 @@ Displayed as human-readable labels with brass dot indicators on the listing deta
 
 - All interactive elements are keyboard-navigable with visible focus indicators using `accent-cardinal` outline
 - Images require alt text (auto-generated placeholder: "[listing type] photo [n] of [total]", editable by author)
-- Color contrast: `text-primary` (#2C2420) on `surface-primary` (#F5F0E8) passes WCAG AA (contrast ratio ~10:1). `text-secondary` (55% opacity) also passes AA. `text-tertiary` (35% opacity) is used only for supplementary labels and is paired with adjacent higher-contrast text.
+- Color contrast: `text-primary` (#2C2420) on `surface-primary` (#F5F0E8) passes WCAG AA (contrast ratio 13.4:1). `text-secondary` (55% opacity, ~3.4:1 ratio) is used only for body text at 14px+ where it pairs with adjacent primary-contrast headings — for critical standalone text, use `text-primary` instead. `text-tertiary` (35% opacity) is used only for supplementary labels that are always paired with higher-contrast text.
 - Screen reader labels on all icon-only buttons (save, FAB, nav icons)
 - Focus management: modals trap focus, closing returns focus to trigger element
 
